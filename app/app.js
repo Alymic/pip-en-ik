@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.8.0';
+const VERSION = '2.8.1';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -2098,6 +2098,11 @@ function renderVoice(){
 $('#v-lang').addEventListener('click',e=>{ const v=e.target.dataset.v; if(!v||rec) return; vLang=v; vIdx=0; hideReview(); renderVoice(); });
 $('#st-start').addEventListener('click',()=>{ if(rec) return; studio=!studio; hideReview(); vIdx=0; $('#w-missing').checked=!STUDIO.every(k=>clips.has(vLang+':'+k)); renderVoice(); if(studio) $('#v-wizard').scrollIntoView({behavior:'smooth'}); });
 $('#st-basis').addEventListener('change',e=>{ S.basisStem=e.target.checked; saveS(); renderVoice(); });
+$('#st-in').addEventListener('click',()=>$('#st-in-f').click());
+$('#st-in-f').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ const j=JSON.parse(await f.text()); if(!j||j.app!=='pip-leerapp'||j.kind!=='ai'||!j.clips) throw 0; const l=[]; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k)&&typeof v==='string'&&v.length<400000) l.push([k,dataURLToBlob(v)]); if(!l.length) throw 0;
+    await tx('readwrite',st=>l.forEach(([k,b])=>st.put(b,k)),'ai'); l.forEach(([k,b])=>AI.set(k,b)); S.aiStem=true; saveS(); store.set('aiTijd',Date.now()); store.set('aiStuur',l.map(x=>x[0])); renderVoice(); toast(`${l.length} zinnen ingeladen. Ze gaan nu vanzelf naar jullie andere apparaten.`,6000); opsPlan(500);
+  }catch(x){ toast('Dit is geen AI-stembestand van Pip. Kies het bestand ai-stem dat je hebt gekregen.',6000); } });
 $('#st-ai').addEventListener('change',e=>{ S.aiStem=e.target.checked; saveS(); renderVoice(); });
 $('#st-zip').addEventListener('click',async()=>{
   const files=[], regels=[]; for(const [id,b] of clips){ const [l,k]=id.split(':'); if(l!==vLang||!P[k]) continue; files.push({name:k+((b.type||'').includes('wav')?'.wav':'.webm'),data:new Uint8Array(await b.arrayBuffer())}); regels.push(k+'\t'+txt(k,l)); }
@@ -2757,6 +2762,8 @@ async function syncOpslag(){
       }
       await new Promise(r=>setTimeout(r,1500)); n+=await opsLees();
     }
+    /* Een ingeladen AI-stem gaat ook naar de andere apparaten */
+    if(opsKan && LOKAAL.opslag){ let rij=store.get('aiStuur',[]); const t0=store.get('aiTijd',Date.now()); while(rij.length && !state.game){ const id=rij[0], b=AI.get(id); if(b){ const d=btoa(String.fromCharCode(...new Uint8Array(await b.arrayBuffer()))), N=Math.ceil(d.length/OPS_STUK); for(let i=0;i<N;i++) await opsStuur(`PIP1|ai|${id}|${t0}|${i}|${N}|${d.slice(i*OPS_STUK,(i+1)*OPS_STUK)}`); } rij=rij.slice(1); store.set('aiStuur',rij); } if(rij.length) opsPlan(60000); }
     store.set('opsInfo',{at:Date.now(),kan:opsKan}); if(n) askPersist();
   }catch(e){ console.warn('opslag',e); }
   opsBezig=false; renderOpslag(); renderSyncWarn();
