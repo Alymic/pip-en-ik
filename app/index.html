@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="nl" data-v="2.4.1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3FA7FF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=2.4.1">
+<title>Pip &amp; ik</title>
+</head>
+<body>
+
+<div id="sky" aria-hidden="true">
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div class="hill h1"></div><div class="hill h2"></div>
+</div>
+
+<header id="topbar">
+  <button id="btn-players" class="round-btn" aria-label="Andere speler" hidden></button>
+  <button id="btn-home" class="round-btn" aria-label="Naar het begin" hidden></button>
+  <div id="stars" class="star-pill" hidden><span class="star-ic">★</span><span id="star-count">0</span></div>
+  <button id="btn-say" class="round-btn" aria-label="Nog een keer horen" hidden></button>
+  <button id="btn-gear" class="round-btn small" aria-label="Voor ouders"></button>
+</header>
+
+<main>
+  <section class="screen active" id="s-start">
+    <div class="pip-slot big" id="pip-start"></div>
+    <h1>Wie speelt er mee?</h1>
+    <div class="players">
+      <button class="player" data-lang="nl"><span class="flag">NL</span><b class="pname" data-lang="nl">Papa</b><span class="plang">Nederlands</span></button>
+      <button class="player" data-lang="ru"><span class="flag">RU</span><b class="pname" data-lang="ru">Мама</b><span class="plang">Русский</span></button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-home">
+    <div class="home-wrap">
+      <div class="pip-slot" id="pip-home"></div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-game">
+    <div id="stage"></div>
+    <div class="pip-slot mini" id="pip-game"></div>
+  </section>
+
+  <section class="screen" id="s-done">
+    <div class="pip-slot big" id="pip-done"></div>
+    <h2 id="done-title">Klaar!</h2>
+    <div class="done-stars" id="done-stars"></div>
+  </section>
+</main>
+
+<!-- Ouderpoort -->
+<div class="overlay" id="gate" hidden>
+  <div class="gate-card">
+    <h2>Voor ouders</h2>
+    <p>Houd de knop vast tot de cirkel vol is.</p>
+    <button id="gate-hold" class="gate-hold" aria-label="Vasthouden">
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="prog" id="gate-prog"/></svg>
+      <span>Vasthouden</span>
+    </button>
+    <button id="gate-cancel" class="link-btn">Annuleren</button>
+  </div>
+</div>
+
+<!-- Ouderhoek -->
+<div class="overlay sheet" id="parent" hidden>
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Ouderhoek</h2>
+      <button class="btn ghost" id="p-close">Sluiten</button>
+    </div>
+    <div class="sync-warn" id="p-sync" hidden></div>
+    <nav class="tabs" id="p-tabs">
+      <button data-tab="play" class="sel">Spelen</button>
+      <button data-tab="voice">Stemmen</button>
+      <button data-tab="photos">Foto's</button>
+      <button data-tab="toets">Maandtoets</button>
+      <button data-tab="progress">Voortgang</button>
+      <button data-tab="settings">Instellingen</button>
+    </nav>
+
+    <div class="tab" id="tab-play">
+      <h3>Wie speelt er mee</h3>
+      <div class="row" id="p-lang">
+        <button class="chip" data-v="nl"></button>
+        <button class="chip" data-v="ru"></button>
+      </div>
+      <h3>Niveau</h3>
+      <div class="row" id="p-level">
+        <button class="chip" data-v="2">2 jaar</button><button class="chip" data-v="3">3 jaar</button>
+        <button class="chip" data-v="4">4 jaar</button><button class="chip" data-v="5">5 jaar</button>
+      </div>
+      <p class="note">Het niveau bepaalt hoeveel keuzes ze krijgt, tot hoever ze telt en welke tegels verschijnen. Vanaf 3 jaar komen Tegenstellingen en Zeg jij het erbij, vanaf 5 jaar Letters. Je kunt alles hieronder nog los bijstellen.</p>
+      <h3>Tellen tot</h3>
+      <div class="row" id="p-count">
+        <button class="chip" data-v="3">3</button><button class="chip" data-v="5">5</button>
+        <button class="chip" data-v="10">10</button><button class="chip" data-v="20">20</button>
+      </div>
+      <p class="note">Ga pas omhoog als ze het huidige niveau vlot meetelt.</p>
+      <h3>Maximaal aantal keuzes</h3>
+      <div class="row" id="p-choices">
+        <button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button>
+        <button class="chip" data-v="4">4</button><button class="chip" data-v="5">5</button><button class="chip" data-v="6">6</button>
+      </div>
+      <p class="note">De app begint met 2 keuzes en voegt er zelf een toe na 3 goede antwoorden op rij.</p>
+      <h3>Speeltijd</h3>
+      <div class="row" id="p-session">
+        <button class="chip" data-v="5">5 min</button><button class="chip" data-v="10">10 min</button>
+        <button class="chip" data-v="15">15 min</button><button class="chip" data-v="20">20 min</button>
+      </div>
+      <p class="note" id="p-today"></p>
+      <div class="row gap-top">
+        <button class="btn" id="p-again">Nieuwe sessie starten</button>
+        <button class="btn ghost" id="p-switch">Andere speler</button>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-voice" hidden>
+      <div class="row" id="v-lang">
+        <button class="chip" data-v="nl">Nederlands</button>
+        <button class="chip" data-v="ru">Русский</button>
+      </div>
+      <div class="progress-bar"><div id="v-bar"></div></div>
+      <p class="note" id="v-count"></p>
+
+      <div class="wizard" id="v-wizard">
+        <div class="w-group" id="w-group"></div>
+        <div class="w-text" id="w-text"></div>
+        <div class="w-tip" id="w-tip"></div>
+        <div class="meter"><div id="w-meter"></div></div>
+        <button class="rec-btn" id="w-rec" aria-label="Opnemen"><span></span></button>
+        <div class="w-status" id="w-status">Tik op de rode knop en spreek. De opname stopt vanzelf als je even stil bent.</div>
+        <div class="review" id="w-review" hidden>
+          <div class="rev-meta" id="w-rev-meta"></div>
+          <div class="rev-warn" id="w-rev-warn" hidden></div>
+          <div class="row center">
+            <button class="btn ghost" id="w-rev-play">▶ Nog eens horen</button>
+            <button class="btn" id="w-rev-save">Bewaren</button>
+            <button class="btn ghost" id="w-rev-again">Opnieuw opnemen</button>
+            <button class="btn ghost" id="w-rev-drop">Weggooien</button>
+          </div>
+        </div>
+        <div class="row center">
+          <button class="btn ghost" id="w-prev">◀ Vorige</button>
+          <button class="btn ghost" id="w-play">▶ Afspelen</button>
+          <button class="btn ghost" id="w-del">Wissen</button>
+          <button class="btn" id="w-next">Volgende ▶</button>
+        </div>
+        <label class="check"><input type="checkbox" id="w-missing" checked> Alleen ontbrekende opnames</label>
+        <label class="check"><input type="checkbox" id="w-all"> Ook zinnen voor latere niveaus tonen</label>
+        <div class="row center" style="margin-top:12px"><button class="btn ghost" id="w-check">Opnames nalopen</button></div>
+      </div>
+      <div class="wizard" id="v-check" hidden>
+        <div class="w-group" id="c-pos"></div>
+        <div class="w-text" id="c-text"></div>
+        <div class="row center">
+          <button class="btn ghost" id="c-play">▶ Nog eens</button>
+          <button class="btn" id="c-ok">Goed, volgende</button>
+          <button class="btn ghost" id="c-again">Opnieuw opnemen</button>
+          <button class="btn ghost" id="c-stop">Stoppen</button>
+        </div>
+      </div>
+      <div class="mic-error" id="v-error" hidden></div>
+      <details class="all-list">
+        <summary>Alle zinnen bekijken</summary>
+        <div id="v-list"></div>
+      </details>
+    </div>
+
+    <div class="tab" id="tab-photos" hidden>
+      <section class="fe">
+        <h3>Beloningsfiguur</h3>
+        <p class="note">Een plaatje van haar lievelingsfiguur. Het komt af en toe juichen na een goed antwoord, het krijgt koekjes bij het tellen en het speelt de hoofdrol in Verzorgen. De achtergrond haal je hier weg; alles gebeurt op dit apparaat.</p>
+        <div class="row" id="fe-start"><button class="btn" id="fe-add" type="button">Plaatje toevoegen</button><input type="file" id="fe-file" accept="image/*" hidden>
+          <label class="chk"><input type="checkbox" id="fe-on"> Figuur tonen</label></div>
+        <div id="fe-edit" hidden>
+          <p class="note">Tik op een stuk achtergrond om het weg te halen. Met de gum veeg je losse stukjes weg. Gaat er te veel mee, zet de schuif lager en tik op Ongedaan.</p>
+          <canvas id="fe-canvas" class="fe-canvas"></canvas>
+          <div class="row"><button class="btn ghost sel" data-mode="wand" type="button">🪄 Tik weg</button><button class="btn ghost" data-mode="gum" type="button">🧽 Gum</button>
+            <label class="fe-tol">Gevoeligheid<input type="range" id="fe-tol" min="8" max="90" value="38"></label></div>
+          <div class="row"><button class="btn ghost" id="fe-auto" type="button">Rand automatisch</button><button class="btn ghost" id="fe-undo" type="button">↶ Ongedaan</button><button class="btn ghost" id="fe-reset" type="button">Opnieuw</button>
+            <button class="btn" id="fe-save" type="button">Bewaren</button><button class="btn ghost" id="fe-cancel" type="button">Annuleren</button></div>
+        </div>
+        <div id="fe-list" class="fe-list"></div>
+        <div class="row"><button class="btn ghost" id="fe-rec-nl" type="button">🎙 Geluid NL</button><button class="btn ghost" id="fe-play-nl" type="button">▶ NL</button><button class="btn ghost" id="fe-rec-ru" type="button">🎙 Geluid RU</button><button class="btn ghost" id="fe-play-ru" type="button">▶ RU</button></div>
+      </section>
+      <h3>Foto's</h3>
+      <p class="note">Voeg foto's toe van haar knuffels, de honden of familie. Geef elke foto een naam en neem die op. Het verhaaltje is een langere zin die Pip voorleest in de voorleesmodus. Foto's worden verkleind en locatiegegevens (EXIF) gaan eraf. Ze gaan alleen mee in stemmen.json en de back-up.</p>
+      <p class="note">Vanaf 1 foto verschijnen de tegels Ga het halen en Voorlezen. Vanaf 2 foto's ook de fototegel.</p>
+      <div class="row"><button class="btn" id="ph-add">Foto's toevoegen</button><input type="file" id="ph-file" accept="image/*" multiple hidden></div>
+      <div id="ph-list" class="ph-list"></div>
+    </div>
+
+    <div class="tab" id="tab-toets" hidden>
+      <p class="note">Doe dit een keer per maand, samen, zonder de app. Noem het woord en kijk wat ze doet. Zegt ze het zelf, begrijpt ze het alleen (wijst goed aan), of nog niet? Zo zie je zwart op wit of het werkt.</p>
+      <div class="row" id="t-lang"><button class="chip" data-v="nl">Nederlands</button><button class="chip" data-v="ru">Русский</button></div>
+      <p class="note" id="t-count"></p>
+      <div class="row"><button class="btn" id="t-save">Meting bewaren</button><button class="btn ghost" id="t-clear">Leegmaken</button></div>
+      <div id="t-list" class="t-list"></div>
+      <h3>Eerdere metingen</h3>
+      <div id="t-hist"></div>
+    </div>
+
+    <div class="tab" id="tab-progress" hidden>
+      <p class="note">Telt alleen goed als het in één keer goed is. Zo zie je wat ze echt kent.</p>
+      <div id="g-progress"></div>
+      <h3>Tekeningen</h3>
+      <div id="a-list" class="art-list"></div>
+      <h3>Haar eigen opnames</h3>
+      <div id="k-list"></div>
+    </div>
+
+    <div class="tab" id="tab-settings" hidden>
+      <h3>Namen</h3>
+      <div class="form-grid">
+        <label>Naam kind<input id="s-child" maxlength="20"></label>
+        <label>Naam kind in het Russisch<input id="s-child-ru" maxlength="20" placeholder="bijv. Аня"></label>
+        <label>Speler Nederlands<input id="s-nl" maxlength="20"></label>
+        <label>Speler Russisch<input id="s-ru" maxlength="20"></label>
+      </div>
+      <h3>Computerstem (als er geen opname is)</h3>
+      <div class="form-grid">
+        <label>Nederlands<select id="s-voice-nl"></select></label>
+        <label>Russisch<select id="s-voice-ru"></select></label>
+        <label>Tempo<select id="s-rate"><option value="0.75">Langzaam</option><option value="0.85">Rustig</option><option value="1">Normaal</option></select></label>
+      </div>
+      <div class="row"><button class="btn ghost" id="s-test-nl">Test NL</button><button class="btn ghost" id="s-test-ru">Test RU</button></div>
+      <p class="note">Stemmen met "Online" of "Natural" klinken beter maar werken alleen met internet. Eigen opnames werken altijd.</p>
+      <h3>Melding na het spelen</h3>
+      <label class="check left"><input type="checkbox" id="s-report"> Stuur na elke speelsessie een korte samenvatting naar jullie telefoons (via Home Assistant)</label>
+      <h3>Stemmen en foto's delen met alle apparaten</h3>
+      <div class="row"><button class="btn" id="s-share-voices">Maak stemmen.json</button></div>
+      <p class="note">Zet dit bestand in de map www/pip van Home Assistant, naast index.html. Elk apparaat haalt de stemmen en foto's dan zelf op bij het starten, ook na een nieuwe installatie of update. Je hoeft dit alleen opnieuw te doen als je opnames toevoegt of vervangt, nooit bij een app-update.</p>
+      <h3>Losse geluidsbestanden voor Home Assistant</h3>
+      <div class="row"><button class="btn ghost" id="s-audio">Maak pip-audio.zip</button></div>
+      <p class="note">Pak dit uit in www/pip/audio van Home Assistant. Daarmee kan Home Assistant de dagzinnen van mama door het huis afspelen.</p>
+      <h3>Back-up van opnames en voortgang</h3>
+      <div class="row">
+        <button class="btn ghost" id="s-export">Back-up maken</button>
+        <button class="btn ghost" id="s-import">Back-up terugzetten</button>
+        <input type="file" id="s-file" accept=".json,application/json" hidden>
+      </div>
+      <p class="note">Zo zet je opnames over naar de tablet of iPhone.</p>
+      <h3>Installeren</h3>
+      <div class="row"><button class="btn" id="s-install" hidden>Installeer als app</button></div>
+      <p class="note" id="s-install-help"></p>
+      <h3>Geluidstest</h3>
+      <div class="row"><button class="btn" id="s-diag-btn">Test geluid</button><button class="btn ghost" id="s-mic-btn">Test microfoon</button></div>
+      <pre class="note diag" id="s-diag">Tik op Test geluid. Je hoort eerst een pling en daarna een zin.</pre>
+      <h3>Printblad</h3>
+      <div class="row"><button class="btn ghost" id="s-print">Memoryblad printen</button></div>
+      <p class="note">Maakt een vel met haar eigen foto's, elk twee keer. Uitknippen en zonder scherm spelen.</p>
+      <h3>Status</h3>
+      <p class="note" id="s-status"></p>
+      <div class="row"><button class="btn ghost danger" id="s-reset">Voortgang wissen</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="printsheet" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="overlay celebrate" id="celebrate" hidden>
+  <div class="pip-slot big" id="pip-cele"></div>
+  <div class="fig-cele" id="fig-cele"></div>
+</div>
+
+<script src="app.js?v=2.4.1"></script>
+</body>
+</html>

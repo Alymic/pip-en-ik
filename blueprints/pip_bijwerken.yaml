@@ -1,0 +1,43 @@
+blueprint:
+  name: Pip bijwerken
+  description: >-
+    Haalt de nieuwste versie van Pip & ik op van GitHub en zet die in www/pip.
+    Nodig: de integratie Downloader, ingesteld op de map www/pip.
+  domain: automation
+  author: Alymic
+  source_url: https://github.com/Alymic/pip-en-ik/blob/main/blueprints/pip_bijwerken.yaml
+  input:
+    tijd:
+      name: Tijd
+      description: Hoe laat Home Assistant elke nacht kijkt.
+      default: "03:40:00"
+      selector:
+        time:
+triggers:
+  - trigger: time
+    at: !input tijd
+conditions: []
+actions:
+  - variables:
+      basis: https://raw.githubusercontent.com/Alymic/pip-en-ik/main/app/
+  # sw.js gaat als laatste: pas daarna zien de apparaten de nieuwe versie
+  - repeat:
+      for_each:
+        - app.js
+        - index.html
+        - styles.css
+        - manifest.webmanifest
+        - icon-192.png
+        - icon-512.png
+        - maskable-512.png
+        - apple-touch-icon.png
+        - sw.js
+      sequence:
+        - action: downloader.download_file
+          data:
+            url: "{{ basis ~ repeat.item }}"
+            filename: "{{ repeat.item }}"
+            overwrite: true
+        - delay:
+            seconds: 3
+mode: single
