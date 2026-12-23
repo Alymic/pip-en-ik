@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl" data-v="2.6.0">
+<html lang="nl" data-v="2.7.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=2.6.0">
+<link rel="stylesheet" href="styles.css?v=2.7.0">
 <title>Pip &amp; ik</title>
 </head>
 <body>
@@ -101,6 +101,15 @@
         <button class="chip" data-v="4">4 jaar</button><button class="chip" data-v="5">5 jaar</button>
       </div>
       <p class="note">Het niveau bepaalt hoeveel keuzes ze krijgt, tot hoever ze telt en welke tegels verschijnen. Vanaf 3 jaar komen Tegenstellingen en Zeg jij het erbij, vanaf 5 jaar Letters. Je kunt alles hieronder nog los bijstellen.</p>
+      <h3>Spellen op het beginscherm</h3>
+      <div class="row" id="p-tiles"><button class="chip" data-v="4">4</button><button class="chip" data-v="6">6</button><button class="chip" data-v="99">Alles</button><button class="btn ghost" id="p-anders" type="button">Andere keuze</button></div>
+      <p class="note">Pip kiest elke dag een kleine set: iets om te lezen, te maken en te doen, en wat ze nog moet oefenen. Zo is er minder drukte en blijft het nieuw.</p>
+      <p class="note" id="p-vandaag"></p>
+      <label class="chk"><input type="checkbox" id="p-rust"> Rustige modus: minder beweging, confetti en achtergrond</label>
+      <h3>Balans tussen de talen</h3>
+      <div class="balans" id="p-balans"></div>
+      <p class="note" id="p-balans-t"></p>
+      <label class="chk"><input type="checkbox" id="p-ru"> Russisch voorstellen als dat achterloopt</label>
       <h3>Tellen tot</h3>
       <div class="row" id="p-count">
         <button class="chip" data-v="3">3</button><button class="chip" data-v="5">5</button>
@@ -282,6 +291,6 @@
   <div class="fig-cele" id="fig-cele"></div>
 </div>
 
-<script src="app.js?v=2.6.0"></script>
+<script src="app.js?v=2.7.0"></script>
 </body>
 </html>

@@ -590,3 +590,66 @@ body.dommel #pip-home::after{content:"z Z z";position:absolute;right:0;top:0;fon
 /* v2.6 stemstudio */
 .studio{background:#EEF6FF;border-radius:22px;padding:14px 18px;margin:12px 0 18px}.studio h3{margin-top:0}.studio .bar{height:12px;border-radius:8px;background:#D5E3F2;overflow:hidden}.studio .bar div{height:100%;background:var(--purple);transition:width .4s}.studio button:disabled{opacity:.45}
 .v-row .dot.ai{background:var(--purple)}
+
+/* =========================================================
+   v2.7 rust: minder tegelijk, grotere vlakken, vier zachte kleuren.
+   Regel: alleen het ding waar het om gaat mag bewegen.
+   ========================================================= */
+:root{--leer:#5E9FD8;--leer-d:#4582B8;--lees:#E9A063;--lees-d:#CB8244;--maak:#D987A8;--maak-d:#B96A8B;--doe:#64B386;--doe-d:#49956A}
+/* startscherm: gezichten in plaats van letters */
+.pfoto{width:62%;aspect-ratio:1;border-radius:50%;background:#EEF5FC;display:grid;place-items:center;overflow:hidden}.pfoto img{width:100%;height:100%;object-fit:cover}.pfoto:not(.echt) svg{width:80%;height:80%}
+.player{width:min(42vmin,320px);gap:.8vmin}.player .flag{position:absolute;left:14px;top:14px;opacity:.85}.player{position:relative}.plang{font-size:clamp(13px,2.2vmin,18px)}
+.player.voorrang{outline:7px solid #FFD66B;outline-offset:5px}.player.voorrang .pfoto svg{animation:none}
+/* beginscherm: Pip links met een knop, rechts een klein raster */
+.pip-hoek{display:flex;flex-direction:column;align-items:center;gap:2.4vmin;flex:none}
+#pipkies{display:flex;align-items:center;gap:10px;height:min(13vmin,84px);padding:0 min(4vmin,30px) 0 min(3vmin,22px);border-radius:999px;background:var(--doe);color:#fff;font-weight:900;font-size:clamp(15px,2.7vmin,23px);box-shadow:0 6px 0 var(--doe-d)}
+#pipkies svg{width:min(7vmin,44px);height:min(7vmin,44px)}#pipkies:active{transform:translateY(5px)}
+.home-wrap{gap:5vmin}
+.tile.leer{background:var(--leer);box-shadow:0 7px 0 var(--leer-d)}.tile.lees{background:var(--lees);box-shadow:0 7px 0 var(--lees-d)}.tile.maak{background:var(--maak);box-shadow:0 7px 0 var(--maak-d)}.tile.doe{background:var(--doe);box-shadow:0 7px 0 var(--doe-d)}
+.tiles[data-n="4"]{display:grid;grid-template-columns:repeat(2,auto)}.tiles[data-n="6"]{display:grid;grid-template-columns:repeat(3,auto)}
+.tiles[data-n="4"],.tiles[data-n="6"]{gap:3.4vmin}
+.tile .plaat{width:100%;height:68%;display:grid;place-items:center;min-height:0}.tile .plaat svg{width:72%;height:100%;filter:none}.tile .plaat img.tile-fig{width:72%;height:100%;filter:none}
+.tile .lb{text-shadow:none;opacity:.95}
+@media (orientation:portrait){ .tiles[data-n="6"]{grid-template-columns:repeat(2,auto)}.tiles[data-n="4"],.tiles[data-n="6"]{--tw:min(38vw,24vh,290px)!important}
+  .pip-hoek{flex-direction:row}.home-wrap{justify-content:center;padding-top:8px}#pip-home{width:min(24vmin,190px)} }
+@media (orientation:portrait) and (max-width:600px){ .tiles[data-n="4"],.tiles[data-n="6"]{--tw:min(40vw,19vh)!important;gap:4vw}#pip-home{display:block!important;width:24vw} }
+@media (orientation:landscape) and (max-height:480px){ .tiles[data-n="6"]{--tw:33vh!important}.tiles[data-n="4"]{--tw:35vh!important}#pip-home{width:34vh}#pipkies{height:48px} }
+/* bovenbalk: tijdens een spel alleen huis, ster en nog een keer horen */
+body:has(#s-game.active) .round-btn:not(.groot):not(.bladwissel):not(.plakweg){box-shadow:0 4px 0 rgba(0,0,0,.1)}
+#btn-say{width:74px;height:74px}
+.star-pill{height:50px;font-size:23px;box-shadow:0 4px 0 rgba(0,0,0,.1)}.star-ic{font-size:30px;text-shadow:none}
+body.klein #star-count{display:none}body.klein .star-pill{padding:0 12px}
+/* grotere antwoorden als er weinig zijn */
+.options[data-n="2"]{gap:8vmin}.options[data-n="2"] .opt{width:min(39vmin,320px)}.options[data-n="3"]{gap:5.5vmin}.options[data-n="3"] .opt{width:min(33vmin,280px)}
+.options[data-n="2"] .opt .emo{font-size:min(25vmin,205px)}.options[data-n="3"] .opt .emo{font-size:min(21vmin,175px)}
+.opt,.mcard .front{box-shadow:0 6px 0 rgba(30,50,80,.1)}
+/* rustige modus */
+.rust .cloud{animation-duration:160s;opacity:.6}.rust .vl,.rust .stralen,.rust .bl,.rust .rook circle:nth-child(n+2){animation:none}.rust .vl{display:none}
+.rust .vlok{animation-duration:22s!important;opacity:.7}.rust .pip .kuif{animation:none}.rust .balloon{animation:none}.rust .bubble{animation-duration:5s}
+.rust .lamp{animation:none}.rust .wijzer{animation-duration:60s}
+/* tijdens een spel: een effen, zachte achtergrond zonder decor */
+.rust:has(#s-game.active) .decor,.rust:has(#s-game.active) .cloud,.rust:has(#s-game.active) .hill{opacity:0;transition:opacity .5s}
+.rust:has(#s-game.active) #sky{background:linear-gradient(#D6EAF7,#EDF5F3)}
+.rust:has(#s-game.active) #sky.avond{background:linear-gradient(#E9DCD6,#F5EBDD)}.rust:has(#s-game.active) #sky.nacht{background:linear-gradient(#7C8FC0,#A7B4D8)}
+.rust .bignum{color:var(--ink);text-shadow:none;-webkit-text-stroke:0}
+/* opdracht en einde */
+.opdracht{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;width:100%;height:100%;padding:2vmin}
+.opd-kaart{width:min(58vmin,480px);height:min(50vmin,410px);background:#fff;border-radius:36px;box-shadow:0 8px 0 rgba(30,50,80,.1);display:grid;place-items:center;padding:4vmin}.opd-kaart>svg{width:100%;height:100%;overflow:visible}
+.opdracht .fetch-btn{width:min(26vmin,170px);height:min(15vmin,92px);font-size:min(9vmin,54px);border-radius:999px;display:grid;place-items:center;padding:0}.opd-tip{background:rgba(255,255,255,.8);border-radius:14px;padding:5px 14px}
+.gaap-groot{width:min(60vmin,480px)}.gaap-groot .pip .body{animation:adem 3.4s ease-in-out infinite}
+body.slaapt #sky{background:#2B3365!important}body.slaapt #sky>*{opacity:0}
+.slaapkamer{width:min(88vw,120vmin,900px);aspect-ratio:5/3;border-radius:36px;overflow:hidden}.slaapkamer>svg{width:100%;height:100%;display:block}
+body.slaapt #done-title{color:#E9ECFF;text-shadow:none;font-size:clamp(24px,4.6vmin,42px)}
+/* ouderhoek */
+.balans{display:flex;height:18px;border-radius:9px;overflow:hidden;background:#E6ECF3;max-width:520px}.balans i:first-child{background:var(--lees)}.balans i:last-child{background:var(--leer)}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0;font-weight:700}.chk input{width:22px;height:22px}
+body.slaapt #sky .cloud,body.slaapt #sky .hill,body.slaapt #sky .decor{opacity:0!important}
+.rust .b3{display:none}.rust .hemel{top:2.5vh;right:3vw;width:min(14vmin,104px);height:min(14vmin,104px)}
+.rust .vlok:nth-of-type(odd){display:none}
+.player{aspect-ratio:auto;padding:min(3.4vmin,26px) 0 min(2.6vmin,20px)}
+.tile .lb{padding:0 5%}
+@media (orientation:portrait){ .tiles[data-n="4"],.tiles[data-n="6"]{--tw:min(38vw,20.5vh,290px)!important} }
+@media (orientation:portrait) and (max-width:600px){ .tiles[data-n="4"],.tiles[data-n="6"]{--tw:min(40vw,18.5vh)!important} .klein .palette{gap:1.7vw;flex-wrap:nowrap}.klein .swatch{width:9.6vw;height:9.6vw}.klein .swatch.tool{font-size:5vw} }
+@media (orientation:landscape) and (max-height:480px){ #pip-start{display:none}#s-start{gap:10px}.player{width:44vh}.players{gap:8vh} }
+.options .opt .emo.opp-emo.meer{font-size:min(15vmin,122px);line-height:1.12;width:2.5em;max-width:100%;margin:auto;letter-spacing:0;word-break:break-all;text-align:center}
+g.adem{transform-box:fill-box;transform-origin:50% 100%;animation-name:ademzacht}@keyframes ademzacht{50%{transform:scaleY(1.05)}}

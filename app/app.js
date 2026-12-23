@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -55,6 +55,17 @@ const P = {
   t_pip:{nl:'Pip kiest',ru:'Пип выбирает'},
   t_zorg:{nl:'Verzorgen',ru:'Заботимся'},
   t_hide:{nl:'Verstoppertje',ru:'Прятки'},
+  m_intro:{nl:'Nu jij, in het echt!',ru:'А теперь по-настоящему!'},
+  m_color:{nl:'Zoek iets met deze kleur:',ru:'Найди что-нибудь такого цвета:'},
+  m_shape:{nl:'Zoek deze vorm:',ru:'Найди такую форму:'},
+  m_count:{nl:'Pak zoveel lepels:',ru:'Принеси столько ложек:'},
+  m_animal:{nl:'Doe dit dier na:',ru:'Покажи, как делает:'},
+  m_table:{nl:'Leg je knuffel onder de tafel!',ru:'Положи игрушку под стол!'},
+  m_chair:{nl:'Zet je knuffel op de stoel!',ru:'Посади игрушку на стул!'},
+  m_jump:{nl:'Spring drie keer!',ru:'Прыгни три раза!'},
+  m_hug:{nl:'Geef een dikke knuffel!',ru:'Обними крепко-крепко!'},
+  e_moe:{nl:'Pip wordt moe. Nog één verhaaltje.',ru:'Пип устал. Ещё одна сказка.'},
+  e_slaap:{nl:'Pip gaat slapen. Tot straks!',ru:'Пип ложится спать. До встречи!'},
   t_story:{nl:'Verhaaltjes',ru:'Сказки'},
   t_stick:{nl:'Plakboek',ru:'Наклейки'},
   t_music:{nl:'Muziek',ru:'Музыка'},
@@ -327,7 +338,7 @@ function wereld(){
   const nu=new Date(), u=nu.getHours()+nu.getMinutes()/60, m=nu.getMonth();
   const seizoen = m===11||m<=1 ? 'winter' : m<=4 ? 'lente' : m<=7 ? 'zomer' : 'herfst';
   const tijd = u<6.5||u>=20 ? 'nacht' : u>=17.5 ? 'avond' : 'dag';
-  const sky=$('#sky'); if(sky.dataset.t===tijd+seizoen) return; sky.dataset.t=tijd+seizoen; sky.className=tijd+' '+seizoen;
+  const sky=$('#sky'), merk=tijd+seizoen+rustig(); document.body.classList.toggle('rust',rustig()); if(sky.dataset.t===merk) return; sky.dataset.t=merk; sky.className=tijd+' '+seizoen;
   sky.querySelectorAll('.decor').forEach(x=>x.remove());
   const d=document.createElement('div'); d.className='decor';
   const boom = seizoen==='winter' ? 'dennen' : 'boom';
@@ -336,7 +347,7 @@ function wereld(){
   h+=`<div class="land"><div class="b b1">${dingSVG(boom)}</div><div class="b b2">${dingSVG(boom)}</div><div class="b b3">${dingSVG(seizoen==='winter'?'sneeuwpop':'struik')}</div>`;
   if(seizoen==='lente'||seizoen==='zomer') h+=[8,24,63,80].map((x,i)=>`<div class="bl" style="left:${x}%;animation-delay:${-i*.7}s">${dingSVG('bloem')}</div>`).join('')+`<div class="vl">${dingSVG('vlinder')}</div>`;
   h+='</div>';
-  if(seizoen==='winter') for(let i=0;i<22;i++) h+=`<i class="vlok" style="left:${(i*41+5)%100}%;--s:${6+(i*7)%9}px;animation-duration:${9+(i*5)%9}s;animation-delay:${-(i*3)%16}s"></i>`;
+  if(seizoen==='winter') for(let i=0;i<(rustig()?8:22);i++) h+=`<i class="vlok" style="left:${(i*41+5)%100}%;--s:${6+(i*7)%9}px;animation-duration:${9+(i*5)%9}s;animation-delay:${-(i*3)%16}s"></i>`;
   if(seizoen==='herfst') for(let i=0;i<9;i++) h+=`<i class="blad" style="left:${(i*41+5)%100}%;background:${['#E58A2B','#D9572B','#E8B93A'][i%3]};animation-duration:${11+(i*5)%8}s;animation-delay:${-(i*4)%16}s"></i>`;
   d.innerHTML=h; sky.appendChild(d);
 }
@@ -410,23 +421,23 @@ function verhalenKast(){
     b.querySelector('span').textContent=txt('vt_'+v.id,S.lang); b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!alive(g)) return; ensureAC(); SFX.swish(); verhaal(v); }); k.appendChild(b); });
   stage.appendChild(k); later(sayPrompt,250);
 }
-function verhaal(v){
+function verhaal(v,na){
   const g=state.gid; stage.innerHTML=''; let i=-1, bezig=0;
   const w=document.createElement('div'); w.className='verhaal';
   w.innerHTML=`<div class="lijst"><div class="toneel"></div></div><div class="vh-tekst"></div><div class="vh-balk"><button type="button" class="vh-nav vorige" aria-label="Vorige">‹</button><div class="stippen">${v.blz.map(()=>'<i></i>').join('')}</div><button type="button" class="vh-nav volgende" aria-label="Volgende">›</button></div>`;
   const toneel=w.querySelector('.toneel'), tekst=w.querySelector('.vh-tekst'), next=w.querySelector('.volgende');
-  const toon=d=>{ if(!alive(g)) return; const n=i+d; if(n<0){ verhalenKast(); return; } if(n>=v.blz.length){ einde(); return; }
+  const toon=d=>{ if(!alive(g)) return; const n=i+d; if(n<0){ if(!na) verhalenKast(); return; } if(n>=v.blz.length){ einde(); return; }
     i=n; const nr=++bezig, b=v.blz[i], oud=[...toneel.querySelectorAll('svg.vel')];
     const t=document.createElement('div'); t.innerHTML=`<svg class="vel ${d<0?'van-links':'van-rechts'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${b.s()}</svg>`; const vel=t.firstChild;
     oud.forEach((x,j)=>{ if(j<oud.length-1) x.remove(); else { x.classList.add('weg'); setTimeout(()=>x.remove(),420); } });
     toneel.appendChild(vel); tekst.textContent=txt('v_'+v.id+'_'+(i+1),S.lang); next.classList.remove('klop');
     w.querySelectorAll('.stippen i').forEach((s,j)=>s.classList.toggle('aan',j<=i));
-    w.querySelector('.vorige').style.visibility = 'visible'; state.prompt=['v_'+v.id+'_'+(i+1)];
+    w.querySelector('.vorige').style.visibility = na&&i===0 ? 'hidden' : 'visible'; state.prompt=['v_'+v.id+'_'+(i+1)];
     vel.addEventListener('pointerdown',e=>{ e.preventDefault(); const el=e.target.closest('.tik'); if(!el||!alive(g)) return; ensureAC(); el.classList.remove('raak'); void el.getBoundingClientRect(); el.classList.add('raak','gedaan'); (VSFX[b.sfx]||SFX.pop)(); setTimeout(()=>el.classList.remove('raak'),1300); });
     if(d) SFX.swish();
     later(async()=>{ if(nr!==bezig) return; await say(state.prompt); if(!alive(g)||nr!==bezig) return; next.classList.add('klop'); vel.querySelectorAll('.tik:not(.gedaan)').forEach(x=>x.classList.add('lok')); },420);
   };
-  const einde=()=>{ bezig++; const ge=store.get('gelezen',{}); ge[v.id]=(ge[v.id]||0)+1; store.set('gelezen',ge); addStar(next); w.remove();
+  const einde=()=>{ bezig++; const ge=store.get('gelezen',{}); ge[v.id]=(ge[v.id]||0)+1; store.set('gelezen',ge); addStar(next); w.remove(); if(na){ na(); return; } if(state.tijdOp){ eindeRitueel(true); return; }
     const e=document.createElement('div'); e.className='vh-einde'; e.innerHTML=`<div class="pip-slot big">${pipSVG({blij:1})}</div><div class="rij"><button type="button" class="round-btn groot nog" aria-label="Nog een keer">↻</button><button type="button" class="round-btn groot kiezen" aria-label="Ander boek">${ICON.book.replace(/#fff"/,'#3FA7FF"')}</button></div>`;
     stage.appendChild(e); const p=e.querySelector('.pip'); p.classList.add('cheer'); SFX.tada(); state.prompt=['v_einde']; later(sayPrompt,300);
     e.querySelector('.nog').addEventListener('click',()=>{ if(alive(g)) verhaal(v); }); e.querySelector('.kiezen').addEventListener('click',()=>{ if(alive(g)) verhalenKast(); }); };
@@ -591,6 +602,7 @@ function muziekGame(){
 
 const GROUPS = [
   ['Algemeen',['hello','where','retry','praise1','praise2','praise3','great','count','bubble','drag','sort','draw','big','small','memory','fetch','found','turn','sayafter','whosays','biggest','smallest','seeN','howmany','give','thereare','drag2','whois','act_hug','act_couch','act_give','bq_see','bq_do','done']],
+  ['Opdracht en afsluiten',['m_intro','m_color','m_shape','m_count','m_animal','m_table','m_chair','m_jump','m_hug','e_moe','e_slaap']],
   ['Verstoppertje',['h_count','h_where','h_not','h_found','h_box','h_table','h_couch','h_bed','h_tree','h_bucket','h_bath','h_closet','h_bush','hp_box','hp_table','hp_couch','hp_bed','hp_tree','hp_bucket','hp_bath','hp_closet','hp_bush']],
   ['Figuur',['fig_snd','givefig','z_eat','z_sleep','z_wash','z_drink','z_hug','z_dress','z_thanks']],
   ['Menu',['t_pip','t_next','t_zorg','t_hide','t_story','t_stick','t_music','v_einde','st_do','st_new','mu_do','t_colors','t_count','t_shapes','t_animals','t_tap','t_draw','t_size','t_memory','t_photos','t_fetch','t_book','t_repeat','t_opp','t_letters']],
@@ -823,7 +835,8 @@ async function speak(text,lang,prive){
 function pipIn(slot){ const el=$(slot); if(el && !el.firstChild) el.innerHTML=pipSVG(); return el && el.querySelector('.pip'); }
 function pipDo(slot,mood){ const p=pipIn(slot); if(!p) return; p.classList.remove('cheer','think','wave'); void p.getBoundingClientRect(); p.classList.add(mood); setTimeout(()=>p.classList.remove(mood), mood==='wave'?2400:1000); }
 const SPARK_COLS=['#FF4B55','#FFD028','#3CC66B','#2F8CFF','#A45CFF','#FF8A2A','#FF7EB6'];
-function burst(el,n=22){
+const rustig=()=>S.rust!==false;
+function burst(el,n=22){ if(rustig()) n=Math.ceil(n*.4);
   const r=el.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
   for(let i=0;i<n;i++){
     const p=document.createElement('div'); p.className='spark';
@@ -833,7 +846,7 @@ function burst(el,n=22){
     document.body.appendChild(p); setTimeout(()=>p.remove(),950);
   }
 }
-function confettiRain(n=70){
+function confettiRain(n=70){ if(rustig()) n=Math.ceil(n*.3);
   for(let i=0;i<n;i++){
     const c=document.createElement('div'); c.className='confetti';
     c.style.left=Math.random()*100+'vw'; c.style.background=SPARK_COLS[i%SPARK_COLS.length];
@@ -879,6 +892,8 @@ function show(id){
   $('#btn-players').hidden = id!=='s-home';
   $('#btn-say').hidden = id!=='s-game' || ['draw','stick','music'].includes(state.game);
   $('#stars').hidden = !(id==='s-home'||id==='s-game');
+  $('#btn-gear').hidden = id==='s-game';
+  document.body.classList.toggle('klein',S.level<=2); document.body.classList.toggle('slaapt',id==='s-done');
 }
 function later(fn,ms){ const g=state.gid; state.timers.push(setTimeout(()=>{ if(g===state.gid) fn(); },ms)); }
 const alive = g=>g===state.gid;
@@ -907,26 +922,53 @@ const TILES = [
   {game:'repeat', key:'t_repeat', cls:'blue',   icon:ICON.repeat,  minLevel:3},
   {game:'letters',key:'t_letters',cls:'purple', icon:ICON.letters, minLevel:5}
 ];
+/* Vier soorten, vier rustige kleuren: leren, lezen, maken en doen */
+const SOORT={story:'lees',book:'lees',draw:'maak',stick:'maak',music:'maak',hide:'doe',zorg:'doe',fetch:'doe',tap:'doe'};
+const soort=g=>SOORT[g]||'leer';
+const kanSpel=t=>(!t.needPhotos || PHOTOS.length>=t.needPhotos) && (!t.minLevel || S.level>=t.minLevel) && (!t.fig || figAan());
+/* Elke dag een kleine, vaste keuze: iets om te lezen, iets om te maken, iets om te doen,
+   en verder wat ze het meest moet oefenen plus het spel dat ze zelf het vaakst kiest. */
+function dagKeuze(){
+  const alle=TILES.filter(t=>t.game!=='pip' && kanSpel(t)), max=S.tegels||6; if(max>=alle.length) return alle;
+  const bew=store.get('dagkeuze',null), merk=[today(),S.lang,S.level,max].join('|');
+  if(bew && bew.merk===merk){ const l=alle.filter(t=>bew.games.includes(t.game)); if(l.length===Math.min(max,alle.length)) return l; }
+  const keer=store.get('gespeeld',{}), gister=store.get('dagvorig',[]), uit=[];
+  const neem=t=>{ if(t && !uit.includes(t) && uit.length<max) uit.push(t); };
+  const vers=l=>{ l=shuffle(l.filter(t=>!uit.includes(t))); return l.find(t=>!gister.includes(t.game))||l[0]; };
+  const van=k=>alle.filter(t=>soort(t.game)===k);
+  neem(vers(van('lees'))); neem(vers(van('maak')));
+  const zwak=van('leer').map(t=>({t,sc:spelScore(t.game)+Math.random()*.6+(gister.includes(t.game)?.5:0)})).sort((a,b)=>a.sc-b.sc).map(o=>o.t);
+  neem(zwak[0]); if(max>4) neem(zwak[1]);
+  neem(vers(van('doe')));
+  neem(alle.filter(t=>!uit.includes(t)&&(keer[t.game]||0)>2).sort((a,b)=>(keer[b.game]||0)-(keer[a.game]||0))[0]);
+  while(uit.length<max) neem(vers(alle));
+  store.set('dagvorig',bew&&bew.games||[]); store.set('dagkeuze',{merk,games:uit.map(t=>t.game)});
+  return alle.filter(t=>uit.includes(t));
+}
 function goHome(){
+  if(state.ritueel){ slaapScherm(); return; }
   if(state.reloadNaSpel){ location.reload(); return; }
   endGame(); state.playlist=null;
-  const tiles=$('#tiles'); tiles.innerHTML='';
-  TILES.filter(t=>(!t.needPhotos || PHOTOS.length>=t.needPhotos) && (!t.minLevel || S.level>=t.minLevel) && (!t.fig || figAan())).forEach(t=>{
-    const b=document.createElement('button'); b.className='tile '+t.cls;
-    b.innerHTML=(t.fig?figImg('tile-fig'):t.icon||`<span class="emo">${t.emo}</span>`)+'<span class="lb"></span>';
-    b.querySelector('.lb').textContent=txt(t.key,S.lang); b.querySelector('.lb').style.setProperty('--f',Math.min(.15,1.3/Math.max(...txt(t.key,S.lang).split(' ').map(w=>w.length))).toFixed(3));
-    b.setAttribute('aria-label',txt(t.key,S.lang));
+  if(state.tijdOp){ eindeRitueel(); return; }
+  const tiles=$('#tiles'), lijst=dagKeuze(); tiles.innerHTML='';
+  lijst.forEach(t=>{
+    const b=document.createElement('button'), naam=txt(t.key,S.lang); b.className='tile '+soort(t.game); b.dataset.game=t.game;
+    b.innerHTML='<span class="plaat">'+(t.fig?figImg('tile-fig'):t.icon||`<span class="emo">${t.emo}</span>`)+'</span><span class="lb"></span>';
+    b.querySelector('.lb').textContent=naam; b.querySelector('.lb').style.setProperty('--f',Math.min(.13,1.25/Math.max(...naam.split(' ').map(w=>w.length))).toFixed(3));
+    b.setAttribute('aria-label',naam);
     b.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); startGame(t.game,t.key); });
     tiles.appendChild(b);
   });
-  const n=tiles.children.length;
-  tiles.style.setProperty('--tw', n<=6?'min(25vmin,200px)':n<=9?'min(21vmin,172px)':n<=12?'min(18vmin,150px)':'min(16vmin,134px)');
+  const n=tiles.children.length; tiles.dataset.n=n<=4?4:n<=6?6:'veel';
+  tiles.style.setProperty('--tw', n<=4?'min(33vmin,290px)':n<=6?'min(29vmin,250px)':n<=9?'min(21vmin,172px)':n<=12?'min(18vmin,150px)':'min(16vmin,134px)');
+  let k=$('#pipkies'); if(!k){ k=document.createElement('button'); k.id='pipkies'; k.type='button'; k.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9l24 15-24 15z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><span></span>'; k.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); startGame('pip','t_pip'); }); const h=$('#pip-home'), w=document.createElement('div'); w.className='pip-hoek'; h.parentNode.insertBefore(w,h); w.append(h,k); }
+  k.lastChild.textContent=txt('t_pip',S.lang); k.setAttribute('aria-label',txt('t_pip',S.lang));
   pipIn('#pip-home'); show('s-home');
   if(!state.greeted){ state.greeted=true; pipDo('#pip-home','wave'); say(['hello']); }
 }
 function startGame(name,introKey){
   if(state.done) return;
-  endGame(); state.game=name; state.intro=introKey; show('s-game'); meetStage(); pipIn('#pip-game');
+  endGame(); state.game=name; state.intro=introKey; show('s-game'); if(name!=='pip'){ const k=store.get('gespeeld',{}); k[name]=(k[name]||0)+1; store.set('gespeeld',k); } meetStage(); pipIn('#pip-game');
   $('#pip-game').hidden = ['draw','tap','memory','book','repeat','zorg','hide','story','stick','music'].includes(name);
   GAMES[name]();
 }
@@ -962,7 +1004,7 @@ function choiceRound(cfg,next){
   const items=shuffle([target,...shuffle(cfg.pool.filter(x=>x!==target)).slice(0,n-1)]);
   const ctx=cfg.ctx?cfg.ctx():{};
   if(cfg.scene) stage.appendChild(cfg.scene(target,ctx));
-  const wrap=document.createElement('div'); wrap.className='options';
+  const wrap=document.createElement('div'); wrap.className='options'; wrap.dataset.n=items.length;
   let misses=0, locked=false, targetEl=null;
   items.forEach(it=>{
     const el=document.createElement('button'); el.className='opt'; cfg.render(it,el,ctx);
@@ -996,6 +1038,7 @@ function loop(roundFns){
   const g=state.gid; let i=0, wins=0;
   const next=()=>{
     if(!alive(g)) return;
+    if(state.tijdOp){ eindeRitueel(); return; }
     if(state.playlist && i>=PIP_RONDES){ volgendInLijst(); return; }
     if(i>0){ wins++; if(wins%5===0){ celebrate().then(()=>{ if(alive(g)) roundFns(i++)(next); }); return; } }
     roundFns(i++)(next);
@@ -1073,7 +1116,7 @@ const CFG_ZORG={id:'zorg',min:2,max:4,noFig:true,
   reward:()=>['z_thanks','fig_snd']};
 /* ---------- Tegenstellingen ---------- */
 const CFG_OPP={id:'opp',pool:[],min:2,max:2,
-  render:(it,el)=>{ el.innerHTML=imgOrNull(it.key)||(it.svg?it.svg:`<span class="emo opp-emo">${it.e}</span>`); },
+  render:(it,el)=>{ el.innerHTML=imgOrNull(it.key)||(it.svg?it.svg:`<span class="emo opp-emo${[...it.e].length>2?' meer':''}">${it.e}</span>`); },
   reward:it=>[it.key]};
 function oppRound(next){
   const paar=pick(OPPOSITES);
@@ -1490,7 +1533,7 @@ function drawGame(){
   }
   const historie=[];
   requestAnimationFrame(fit);
-  COLORS.forEach((c,i)=>{
+  (S.level<=2 ? COLORS.filter(c=>['c_red','c_yellow','c_blue','c_green','c_black'].includes(c.key)) : COLORS).forEach((c,i)=>{
     const s=document.createElement('button'); s.className='swatch'+(i===0?' sel':''); s.style.background=c.hex; s.setAttribute('aria-label',P[c.key].nl);
     s.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); color=c; pal.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('sel',x===s)); SFX.blip(i); say([c.key]); });
     pal.appendChild(s);
@@ -1500,7 +1543,7 @@ function drawGame(){
   let bewaart=false;
   const knop=(cls,html,label,fn)=>{ const b=document.createElement('button'); b.className='swatch tool '+cls; b.innerHTML=html; b.setAttribute('aria-label',label);
     b.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); fn(b); }); pal.appendChild(b); return b; };
-  knop('undo','↶','Terug',()=>{ const h=historie.pop(); if(h){ ctx.putImageData(h,0,0); SFX.swish(); } });
+  if(S.level>2) knop('undo','↶','Terug',()=>{ const h=historie.pop(); if(h){ ctx.putImageData(h,0,0); SFX.swish(); } });
   const sjablonen=[null,...SHAPES.map(x=>shapeSVG(x.key,'','',true).replace('rgba(43,43,64,.35)','#33334A').replace('stroke-dasharray="9 7"','')),
     KLEUR_DING.vis({hex:'none',d:'#33334A'}), KLEUR_DING.bal({hex:'none',d:'#33334A'}), KLEUR_DING.beker({hex:'none',d:'#33334A'})];
   let sj=0; const tpl=document.createElement('div'); tpl.className='draw-tpl'; wrap.appendChild(tpl);
@@ -1528,6 +1571,48 @@ function drawGame(){
   state.prompt=['draw']; later(sayPrompt,250);
 }
 
+/* ---------- Opdracht in het echt: van het scherm naar de kamer ---------- */
+const lepel=x=>`<g transform="translate(${x} 0)"><ellipse cx="0" cy="26" rx="13" ry="18" fill="#C9D3E0"/><ellipse cx="-3" cy="23" rx="5" ry="9" fill="#EEF3F9"/><rect x="-4" y="42" width="8" height="50" rx="4" fill="#C9D3E0"/></g>`;
+const stoeltje='<path d="M30 10v80M70 52v38M30 52h40v14H30z" stroke="#B5763C" stroke-width="9" fill="#C98952" stroke-linejoin="round" stroke-linecap="round"/>';
+function opdrachten(){
+  const vast=[
+    {k:['m_table'],s:()=>`<svg viewBox="0 0 200 150"><rect x="16" y="22" width="168" height="14" rx="7" fill="#B5763C"/><path d="M34 36v104M166 36v104" stroke="#8A5636" stroke-width="12" stroke-linecap="round"/>${zet(brunoSVG(),64,48,72,84)}</svg>`},
+    {k:['m_chair'],s:()=>`<svg viewBox="0 0 150 150"><g transform="translate(5 5) scale(1.4)">${stoeltje}</g>${zet(brunoSVG(),42,2,66,76)}</svg>`},
+    {k:['m_jump'],s:()=>pipSVG({blij:1,klas:'hop'})},{k:['m_hug'],s:()=>`<svg viewBox="0 0 200 150">${zet(brunoSVG(),24,4,120,138)}${zet(pipSVG({blij:1}),92,54,92)}</svg>`}];
+  const uit=[]; const ge=Object.keys(state.sessionPracticed||{});
+  ge.forEach(k=>{ const c=COLOR_GAME.find(x=>x.key===k), v=SHAPES.find(x=>x.key===k), d=ANIMALS.find(x=>x.key===k||'snd_'+x.key===k), n=/^(?:q|give|hm|count_)([123])$/.exec(k);
+    if(c) uit.push({k:['m_color',c.key],s:()=>KLEUR_DING.bal(c)}); if(v) uit.push({k:['m_shape',v.key],s:()=>shapeSVG(v.key,'#5BA8E8','#3B82C4')});
+    if(d) uit.push({k:['m_animal',d.key],s:()=>dierSVG(d.key)}); if(n) uit.push({k:['m_count','n'+n[1]],s:()=>`<svg viewBox="0 0 120 100">${Array.from({length:+n[1]},(_,i)=>lepel(60+(i-(n[1]-1)/2)*36)).join('')}</svg>`}); });
+  return uit.length && Math.random()<.7 ? uit : vast;
+}
+function opdracht(klaar){
+  const g=state.gid, laatst=state.laatsteOpdracht; let l=opdrachten().filter(o=>o.k.join()!==laatst); if(!l.length) l=opdrachten(); const o=pick(l); state.laatsteOpdracht=o.k.join();
+  state.playlist=null; stage.innerHTML=''; $('#pip-game').hidden=false; pipIn('#pip-game');
+  const w=document.createElement('div'); w.className='opdracht'; w.innerHTML=`<div class="opd-kaart">${o.s()}</div><button class="fetch-btn" type="button"><span class="hold-fill"></span><span class="hold-txt">✓</span></button><div class="note opd-tip">Ouder: doe mee, en houd ✓ vast als het gelukt is.</div>`; stage.appendChild(w);
+  const btn=w.querySelector('.fetch-btn'); let af=false, t=0;
+  btn.addEventListener('pointerdown',e=>{ e.preventDefault(); if(af) return; ensureAC(); try{ btn.setPointerCapture(e.pointerId); }catch(_){} btn.classList.add('holding');
+    t=setTimeout(()=>{ if(af||!alive(g)) return; af=true; btn.classList.remove('holding'); SFX.chime(); burst(btn); addStar(btn); pipDo('#pip-game','cheer'); say([pick(PRAISE)]).then(()=>{ if(alive(g)) later(klaar,500); }); },1200); });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,()=>{ if(!af){ clearTimeout(t); btn.classList.remove('holding'); } }));
+  state.prompt=o.k; say(['m_intro',...o.k]);
+}
+/* ---------- Rustig einde: gapen, een verhaaltje, een opdracht en slapen ---------- */
+const isAvond=()=>{ const u=new Date().getHours(); return u>=18||u<6; };
+function eindeRitueel(zonderVerhaal){
+  if(state.ritueel) return; endGame(); state.playlist=null; state.tijdOp=false; state.ritueel=true; state.game='einde'; show('s-game'); $('#pip-game').hidden=true; const g=state.gid;
+  const slot=()=>{ if(!alive(g)) return; if(isAvond()) slaapScherm(); else opdracht(()=>slaapScherm()); };
+  if(zonderVerhaal){ slot(); return; }
+  stage.innerHTML=`<div class="gaap-groot">${pipSVG({slaap:1,klas:'gaapt'})}</div>`; state.prompt=['e_moe']; VSFX.gaap();
+  const ge=store.get('gelezen',{}), kies=isAvond() ? VERHALEN.find(v=>v.id==='slaap') : VERHALEN.filter(v=>v.id!=='slaap').sort((a,b)=>(ge[a.id]||0)-(ge[b.id]||0))[0];
+  Promise.all([say(['e_moe']),new Promise(r=>setTimeout(r,2600))]).then(()=>{ if(alive(g)) verhaal(kies,slot); });
+}
+const SLAAPT_MIN=45;
+function slaapScherm(stil){
+  if(!stil){ sendReport(); store.set('slaapTot',Date.now()+SLAAPT_MIN*60000); } endGame(); state.done=true; state.ritueel=false; state.tijdOp=false; state.sessionStart=0;
+  $('#done-title').textContent=txt('e_slaap',S.lang); $('#done-stars').textContent='';
+  $('#pip-done').className='slaapkamer'; $('#pip-done').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${kamer('#454F86','#3E3459',1)+bedje(150,310,560,'#E58BA8',zet(pipSVG({slaap:1}),20,-36,124))}</svg>`;
+  show('s-done'); if(!stil){ ensureAC(); VSFX.zacht(); say(['e_slaap']); }
+}
+const wakkerMaken=()=>{ store.set('slaapTot',0); state.done=false; state.ritueel=false; state.tijdOp=false; };
 /* ---------- Pip kiest: drie spellen achter elkaar, het zwakste eerst ---------- */
 const PIP_RONDES=4;
 function spelSleutels(game){
@@ -1555,7 +1640,7 @@ function spelScore(game){
 function pipLijst(){
   const kan=['colors','shapes','animals','count','size','memory','opp','photos','letters','zorg','hide'].filter(g=>{
     const t=TILES.find(x=>x.game===g); if(!t) return false;
-    return (!t.needPhotos || PHOTOS.length>=t.needPhotos) && (!t.minLevel || S.level>=t.minLevel) && (!t.fig || figAan());
+    return kanSpel(t);
   });
   const lijst=kan.map(g=>({g, sc:spelScore(g)+Math.random()*.8})).sort((a,b)=>a.sc-b.sc).map(o=>o.g);
   return lijst.slice(0,3);
@@ -1565,7 +1650,7 @@ function startLijstSpel(){
 }
 function volgendInLijst(){
   const pl=state.playlist; pl.idx++;
-  if(pl.idx>=pl.games.length){ const g=state.gid; celebrate().then(()=>{ if(alive(g)) goHome(); }); return; }
+  if(pl.idx>=pl.games.length){ const g=state.gid; celebrate().then(()=>{ if(alive(g)) opdracht(()=>goHome()); }); return; }
   const t=TILES.find(x=>x.game===pl.games[pl.idx]);
   const g=state.gid;
   say(['t_next',t.key]).then(()=>{ if(alive(g)) startLijstSpel(); });
@@ -1624,13 +1709,17 @@ function unlockAudio(){
 document.addEventListener('pointerdown',unlockAudio,{capture:true});
 function choosePlayer(lang){
   unlockAudio(); ensureAC(); S.lang=lang; saveS();
-  state.sessionStart=Date.now(); state.speelSec=0; state.sessionStars=0; state.done=false; state.greeted=false; state.sessionPracticed={};
+  state.sessionStart=Date.now(); state.speelSec=0; state.sessionStars=0; wakkerMaken(); state.greeted=false; state.sessionPracticed={};
   voicesReady().then(()=>{ if(!hasVoice(lang) && countDone(lang)<ALL_KEYS.length && !(aiAan()&&[...AI.keys()].some(k=>k.startsWith(lang+':')))) noVoiceWarn(lang); });
   try{ const de=document.documentElement; if(de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(()=>{}); }catch(e){}
   keepAwake(); goHome();
 }
 $$('.player').forEach(b=>b.addEventListener('click',()=>choosePlayer(b.dataset.lang)));
-function refreshPlayers(){ $$('.pname').forEach(el=>el.textContent=S.names[el.dataset.lang]); }
+/* Speeltijd per taal over 7 dagen. Russisch hoort ze buiten de deur nauwelijks, dus dat mag voorgaan. */
+function taalWeek(){ const td=store.get('taalTijd',{}), uit={nl:0,ru:0}; const grens=new Date(Date.now()-6*864e5), p=n=>String(n).padStart(2,'0'), g=grens.getFullYear()+'-'+p(grens.getMonth()+1)+'-'+p(grens.getDate()); Object.entries(td).forEach(([d,v])=>{ if(d>=g){ uit.nl+=v.nl||0; uit.ru+=v.ru||0; } }); return uit; }
+const ruVoor=()=>{ const t=taalWeek(); return S.ruEerst!==false && t.ru<=t.nl; };
+function refreshPlayers(){ $$('.pname').forEach(el=>el.textContent=S.names[el.dataset.lang]);
+  $$('.player').forEach(b=>{ const l=b.dataset.lang; let f=b.querySelector('.pfoto'); if(!f){ f=document.createElement('span'); f.className='pfoto'; b.prepend(f); } const im=imgOrNull('p_'+l); f.innerHTML=im||(l==='nl'?pipSVG({blij:1}):milaSVG()); f.classList.toggle('echt',!!im); b.classList.toggle('voorrang',l==='ru'&&ruVoor()); }); }
 function itemLabel(k){
   if(k.startsWith('count_')) return 'tellen tot '+k.slice(6);
   if(k.startsWith('hp_')){ const t=P['h_'+k.slice(3)]; return 'verstopt '+(t?t.nl.toLowerCase().replace('!',''):k); }
@@ -1656,18 +1745,17 @@ function sendReport(){
   state.sessionPracticed={};
   try{ fetch('/api/webhook/'+LOKAAL.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{}); }catch(e){}
 }
-function toStart(){ sendReport(); endGame(); state.sessionStart=0; state.done=false; refreshPlayers(); pipIn('#pip-start'); show('s-start'); }
-function finishSession(){
-  sendReport(); endGame(); state.done=true;
-  $('#done-title').textContent=txt('done',S.lang);
-  $('#done-stars').textContent='★'.repeat(Math.min(state.sessionStars,30));
-  pipIn('#pip-done'); show('s-done'); ensureAC(); SFX.tada(); confettiRain(40); setTimeout(()=>pipDo('#pip-done','wave'),100); say(['done']);
-}
+function toStart(){ sendReport(); endGame(); state.sessionStart=0; wakkerMaken(); refreshPlayers(); pipIn('#pip-start'); show('s-start'); }
+function finishSession(){ state.tijdOp=true; eindeRitueel(); }
 setInterval(()=>{
+  if(state.done && $('#parent').hidden && Date.now()>store.get('slaapTot',0)) toStart();
   const playing = state.sessionStart && !state.done && document.visibilityState==='visible' && $('#parent').hidden && $('#gate').hidden;
   if(!playing) return;
-  const d=today(); USAGE[d]=(USAGE[d]||0)+5; store.set('usage',USAGE); state.speelSec=(state.speelSec||0)+5;
-  if(state.speelSec >= S.sessionMin*60) finishSession();
+  const d=today(); USAGE[d]=(USAGE[d]||0)+5; store.set('usage',USAGE); const td=store.get('taalTijd',{}); td[d]=td[d]||{nl:0,ru:0}; td[d][S.lang]+=5; Object.keys(td).sort().slice(0,-30).forEach(k=>delete td[k]); store.set('taalTijd',td);
+  state.speelSec=(state.speelSec||0)+5; if(state.ritueel) return;
+  /* Tijd om: eerst de ronde of het verhaal afmaken, daarna pas het rustige einde */
+  const over=state.speelSec-S.sessionMin*60; if(over<0) return; state.tijdOp=true;
+  if(!state.game || over>=(['story','book'].includes(state.game)?180:60)) eindeRitueel();
 },5000);
 /* App even weg: geluid en microfoon uit. Langer dan 15 minuten weg: sessie afsluiten met rapport. */
 let wegSinds=0;
@@ -1730,7 +1818,10 @@ function renderParent(){
   renderSyncWarn();
   setSel('#p-lang',S.lang); setSel('#p-level',S.level); setSel('#p-count',S.countMax); setSel('#p-choices',S.maxChoices); setSel('#p-session',S.sessionMin);
   const m=Math.round((USAGE[today()]||0)/60);
-  $('#p-today').textContent=`Vandaag gespeeld: ${m} min. Richtlijn voor 2 tot 4 jaar: maximaal 30 minuten scherm per dag. Na de ingestelde tijd verschijnt een klaar-scherm.`;
+  $('#p-today').textContent=`Vandaag gespeeld: ${m} min. Richtlijn voor 2 tot 4 jaar: maximaal 30 minuten scherm per dag. Als de tijd om is, maakt ze de ronde af. Daarna volgt een verhaaltje, een opdracht en gaat Pip ${SLAAPT_MIN} minuten slapen.`;
+  setSel('#p-tiles',S.tegels||6); $('#p-rust').checked=rustig(); $('#p-ru').checked=S.ruEerst!==false;
+  const tw=taalWeek(), tt=tw.nl+tw.ru; $('#p-balans').innerHTML=`<i style="width:${tt?100*tw.nl/tt:50}%"></i><i style="width:${tt?100*tw.ru/tt:50}%"></i>`; $('#p-balans-t').textContent=`Laatste 7 dagen: Nederlands ${Math.round(tw.nl/60)} min, Russisch ${Math.round(tw.ru/60)} min.`;
+  $('#p-vandaag').textContent='Vandaag op het beginscherm: '+dagKeuze().map(t=>txt(t.key,'nl')).join(', ')+'.';
 }
 function chipHandler(sel,fn){ $(sel).addEventListener('click',e=>{ const v=e.target.dataset && e.target.dataset.v; if(v===undefined) return; fn(v); saveS(); renderParent(); }); }
 chipHandler('#p-lang',v=>{ S.lang=v; if($('#s-home').classList.contains('active')) goHome(); });
@@ -1740,11 +1831,15 @@ chipHandler('#p-level',v=>{
   S.countMax=d.countMax; S.maxChoices=d.maxChoices;
   if($('#s-home').classList.contains('active')) goHome();
 });
+chipHandler('#p-tiles',v=>{ S.tegels=+v; });
+$('#p-rust').addEventListener('change',e=>{ S.rust=e.target.checked; saveS(); wereld(); });
+$('#p-ru').addEventListener('change',e=>{ S.ruEerst=e.target.checked; saveS(); refreshPlayers(); });
+$('#p-anders').addEventListener('click',()=>{ store.set('dagkeuze',null); renderParent(); });
 chipHandler('#p-count',v=>{ S.countMax=+v; });
 chipHandler('#p-choices',v=>{ S.maxChoices=+v; });
 chipHandler('#p-session',v=>{ S.sessionMin=+v; });
 $('#p-close').addEventListener('click',closeParent);
-$('#p-again').addEventListener('click',()=>{ closeParent(); state.done=false; state.sessionStart=Date.now(); state.speelSec=0; state.sessionStars=0; state.greeted=false; state.sessionPracticed={}; goHome(); });
+$('#p-again').addEventListener('click',()=>{ closeParent(); wakkerMaken(); state.sessionStart=Date.now(); state.speelSec=0; state.sessionStars=0; state.greeted=false; state.sessionPracticed={}; goHome(); });
 $('#p-switch').addEventListener('click',()=>{ closeParent(); toStart(); });
 
 /* ---------- Opnemen ---------- */
@@ -2273,10 +2368,10 @@ function renderPhotos(){
     [['','geen'],['familie','Familie'],['knuffels','Knuffels en speelgoed'],['dieren','Dieren'],['eten','Eten'],['spullen','Spullen in huis']].forEach(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; gsel.appendChild(o); });
     gsel.value=p.groep||''; gsel.addEventListener('change',async()=>{ p.groep=gsel.value; await putPhoto(p); });
     const sel=row.querySelector('[data-link]');
-    const opties=[['','geen'],...ANIMALS.map(a=>[a.key,'Dier: '+P[a.key].nl]),...SHAPES.map(x=>[x.key,'Vorm: '+P[x.key].nl]),...COLOR_GAME.map(c=>[c.key,'Kleur: '+P[c.key].nl]),...OPPOSITES.flat().map(o=>[o.key,'Tegenstelling: '+P[o.key].nl])];
+    const opties=[['','geen'],['p_nl','Startscherm: '+S.names.nl],['p_ru','Startscherm: '+S.names.ru],...ANIMALS.map(a=>[a.key,'Dier: '+P[a.key].nl]),...SHAPES.map(x=>[x.key,'Vorm: '+P[x.key].nl]),...COLOR_GAME.map(c=>[c.key,'Kleur: '+P[c.key].nl]),...OPPOSITES.flat().map(o=>[o.key,'Tegenstelling: '+P[o.key].nl])];
     opties.forEach(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; sel.appendChild(o); });
     sel.value=p.link||'';
-    sel.addEventListener('change',async()=>{ p.link=sel.value; await putPhoto(p); renderPhotos(); });
+    sel.addEventListener('change',async()=>{ p.link=sel.value; await putPhoto(p); refreshPlayers(); renderPhotos(); });
     ['nl','ru'].forEach(l=>{
       if(clips.has(l+':photo_'+p.id)) row.querySelector(`[data-a=rec-${l}]`).textContent='🎙 '+l.toUpperCase()+' ✓';
       if(clips.has(l+':verhaal_'+p.id)) row.querySelector(`[data-a=recv-${l}]`).textContent='🎙 '+l.toUpperCase()+' ✓';
@@ -2459,7 +2554,7 @@ if('serviceWorker' in navigator && window.isSecureContext){
     if(!state.game && $('#parent').hidden) location.reload(); else state.reloadNaSpel=true;   // nooit midden in een spel of opname
   });
 }
-refreshPlayers(); pipIn('#pip-start'); wereld(); setInterval(wereld,600000); wakker();
+refreshPlayers(); pipIn('#pip-start'); wereld(); if(Date.now()<store.get('slaapTot',0)) setTimeout(()=>slaapScherm(true),0); setInterval(wereld,600000); wakker();
 ['#pip-home','#pip-start'].forEach(x=>$(x).addEventListener('pointerdown',e=>{ e.preventDefault(); pipKietel(x); }));
 /* ---------- Stemmen automatisch ophalen van Home Assistant (stemmen.json naast de app) ---------- */
 function strHash(t){ let h=5381; for(let i=0;i<t.length;i+=3) h=((h*33)^t.charCodeAt(i))>>>0; return t.length+'-'+h.toString(36); }
@@ -2501,6 +2596,6 @@ async function haalLokaal(){
   }catch(e){}
 }
 haalLokaal();
-loadClips().then(loadAi).then(loadPhotos).then(fotoTijden).then(loadKid).then(syncVoices).then(syncAi);
-window.__pip={AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
+loadClips().then(loadAi).then(loadPhotos).then(fotoTijden).then(refreshPlayers).then(loadKid).then(syncVoices).then(syncAi);
+window.__pip={dagKeuze,eindeRitueel,opdracht,slaapScherm,taalWeek,AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
 })();
