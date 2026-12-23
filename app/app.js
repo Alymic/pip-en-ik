@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.9.0';
+const VERSION = '2.9.1';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -2041,6 +2041,18 @@ async function toWav(blob){
   const r=await analyzeWav(blob);
   return r ? r.blob : null;
 }
+/* Maakt een opname netjes: lage brom weg, pauzes iets stiller en elke zin even hard. De klank van de stem blijft gelijk. */
+function polijst(x,sr){
+  const n=x.length, w0=2*Math.PI*75/sr, al=Math.sin(w0)/1.414, c=Math.cos(w0), a0=1+al, b0=(1+c)/2/a0, b1=-(1+c)/a0, a1=-2*c/a0, a2=(1-al)/a0;
+  let x1=0,x2=0,y1=0,y2=0; for(let i=0;i<n;i++){ const v=x[i], y=b0*v+b1*x1+b0*x2-a1*y1-a2*y2; x2=x1; x1=v; y2=y1; y1=y; x[i]=y; }
+  const w=Math.max(1,Math.floor(sr*.02)), m=Math.ceil(n/w), e=new Float32Array(m); for(let k=0;k<m;k++){ let q=0; const z=Math.min(n,(k+1)*w); for(let i=k*w;i<z;i++) q+=x[i]*x[i]; e[k]=Math.sqrt(q/Math.max(1,z-k*w)); }
+  const so=[...e].sort((a,b)=>a-b), top=so[Math.floor(m*.9)]||0; if(!(top>0)) return x;
+  /* pauzes: meer dan 40 dB onder de stem gaat tot 10 dB omlaag, met zachte overgangen */
+  const g=e.map(v=>{ const d=20*Math.log10((v+1e-7)/top); return d>-34?1:d<-46?.32:.32+.68*(d+46)/12; }), gl=g.map((_,k)=>{ let q=0,t=0; for(let j=-2;j<=2;j++) if(g[k+j]!==undefined){ q+=g[k+j]; t++; } return Math.max(g[k],q/t); });
+  const hard=so.filter(v=>v>top*.14), kern=hard.slice(0,Math.max(1,Math.floor(hard.length*.88))); const sterk=Math.min(8,.115/Math.sqrt(kern.reduce((a,v)=>a+v*v,0)/kern.length));
+  for(let i=0;i<n;i++){ const p=i/w-.5, k=Math.max(0,Math.floor(p)), f=Math.min(1,Math.max(0,p-k)), h=gl[k]*(1-f)+gl[Math.min(m-1,k+1)]*f; let v=x[i]*h*sterk; const a=Math.abs(v); if(a>.6) v=Math.sign(v)*(.6+.29*Math.tanh((a-.6)/.29)); x[i]=v; }
+  return x;
+}
 async function analyzeWav(blob){
   try{
     const ctx=ensureAC(); const ab=await blob.arrayBuffer();
@@ -2052,9 +2064,11 @@ async function analyzeWav(blob){
     while(s<d.length && Math.abs(d[s])<thr) s++; while(e>s && Math.abs(d[e])<thr) e--;
     s=Math.max(0,s-Math.floor(sr*.08)); e=Math.min(d.length-1,e+Math.floor(sr*.18));
     const target=24000, ratio=sr/target, len=Math.max(1,Math.floor((e-s)/ratio)), gain=Math.min(6,.92/peak), fade=Math.floor(target*.012);
-    const pcm=new Int16Array(len);
+    const pcm=new Int16Array(len), fl=new Float32Array(len);
     for(let i=0;i<len;i++){
-      const x=s+i*ratio, i0=Math.floor(x), f=x-i0; let v=(d[i0]*(1-f)+(d[Math.min(i0+1,d.length-1)])*f)*gain;
+      const x=s+i*ratio, i0=Math.floor(x), f=x-i0; fl[i]=(d[i0]*(1-f)+(d[Math.min(i0+1,d.length-1)])*f)*gain; }
+    polijst(fl,target);
+    for(let i=0;i<len;i++){ let v=fl[i];
       if(i<fade) v*=i/fade; if(i>len-fade) v*=(len-i)/fade;
       pcm[i]=Math.max(-1,Math.min(1,v))*32767;
     }
@@ -2126,7 +2140,8 @@ $('#st-basis').addEventListener('change',e=>{ S.basisStem=e.target.checked; save
 $('#st-in').addEventListener('click',()=>$('#st-in-f').click());
 $('#st-in-f').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   try{ const j=JSON.parse(await f.text()); if(!j||j.app!=='pip-leerapp'||!['ai','basis'].includes(j.kind)||!j.clips) throw 0; const l=[], soort=j.kind, M=soort==='ai'?AI:BASIS; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k)&&typeof v==='string'&&v.length<400000) l.push([k,dataURLToBlob(v)]); if(!l.length) throw 0;
-    await tx('readwrite',st=>l.forEach(([k,b])=>st.put(b,k)),soort); l.forEach(([k,b])=>M.set(k,b)); S[soort==='ai'?'aiStem':'basisStem']=true; saveS(); store.set('aiTijd',Date.now()); store.set('aiStuur',[...store.get('aiStuur',[]),...l.map(x=>soort+'|'+x[0])]); renderVoice(); toast(`${l.length} zinnen ingeladen. Ze gaan nu vanzelf naar jullie andere apparaten.`,6000); opsPlan(500);
+    let mooi=0; for(const [k,v] of Object.entries(j.eigen||{})) if(validClipKey(k)&&clips.has(k)&&v&&clips.get(k).size===v.van&&typeof v.d==='string'){ await putClip(k,dataURLToBlob(v.d),true); mooi++; }
+    await tx('readwrite',st=>l.forEach(([k,b])=>st.put(b,k)),soort); l.forEach(([k,b])=>M.set(k,b)); S[soort==='ai'?'aiStem':'basisStem']=true; saveS(); store.set('aiTijd',Date.now()); store.set('aiStuur',[...store.get('aiStuur',[]),...l.map(x=>soort+'|'+x[0])]); renderVoice(); toast(`${l.length} zinnen ingeladen${mooi?` en ${mooi} eigen opnames opgepoetst`:''}. Ze gaan nu vanzelf naar jullie andere apparaten.`,6000); opsPlan(500);
   }catch(x){ toast('Dit is geen AI-stembestand van Pip. Kies het json-bestand dat je hebt gekregen.',6000); } });
 $('#st-ai').addEventListener('change',e=>{ S.aiStem=e.target.checked; saveS(); renderVoice(); });
 $('#st-zip').addEventListener('click',async()=>{
@@ -2814,5 +2829,5 @@ async function haalLokaal(){
 haalLokaal();
 loadClips().then(loadAi).then(loadPhotos).then(fotoTijden).then(refreshPlayers).then(loadKid).then(syncVoices).then(syncAi).then(syncBasis).then(syncOpslag);
 addEventListener('online',()=>opsPlan(4000)); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) opsPlan(8000); });
-window.__pip={NAAMZIN,sayPrompt,dagKeuze,dagBoeken,VERHALEN,verhaal,BASIS,syncBasis,syncOpslag,opsMis,golf,hulp,P,ALL_KEYS,txt,eindeRitueel,opdracht,slaapScherm,taalWeek,AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
+window.__pip={polijst,analyzeWav,NAAMZIN,sayPrompt,dagKeuze,dagBoeken,VERHALEN,verhaal,BASIS,syncBasis,syncOpslag,opsMis,golf,hulp,P,ALL_KEYS,txt,eindeRitueel,opdracht,slaapScherm,taalWeek,AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
 })();
