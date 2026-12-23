@@ -586,3 +586,7 @@ body.dommel #pip-home::after{content:"z Z z";position:absolute;right:0;top:0;fon
   .staven{max-width:none;padding-right:min(25vw,210px)}.muz-boven{top:8%;flex-direction:column;gap:1vmin}.muz-pip{width:24vmin}
   .verhaal{gap:4px;padding-bottom:4px}.vh-balk{position:absolute;inset:0;justify-content:space-between;padding:0 3vw;pointer-events:none;z-index:3}.vh-balk .stippen{display:none}.vh-nav{pointer-events:auto;width:84px;height:84px;font-size:58px}
 }
+
+/* v2.6 stemstudio */
+.studio{background:#EEF6FF;border-radius:22px;padding:14px 18px;margin:12px 0 18px}.studio h3{margin-top:0}.studio .bar{height:12px;border-radius:8px;background:#D5E3F2;overflow:hidden}.studio .bar div{height:100%;background:var(--purple);transition:width .4s}.studio button:disabled{opacity:.45}
+.v-row .dot.ai{background:var(--purple)}

@@ -2,3 +2,5 @@ stemmen.json
 instellingen.json
 *.zip
 pip-backup-*.json
+ai-stem.json
+stem-*.zip

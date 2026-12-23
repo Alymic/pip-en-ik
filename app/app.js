@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.5.0';
+const VERSION = '2.6.0';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -703,8 +703,20 @@ function stat(key,ok){ const id=sk(key); const s=STATS[id]||(STATS[id]={ok:0,mis
 /* ---------- IndexedDB voor opnames ---------- */
 const clips = new Map();
 let dbP=null;
-function db(){ if(!dbP){ dbP=new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('opslag reageert niet')),10000); const r=indexedDB.open('pip-stemmen',4); r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('art')) d.createObjectStore('art',{keyPath:'id'}); if(!d.objectStoreNames.contains('clips')) d.createObjectStore('clips'); if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos',{keyPath:'id'}); if(!d.objectStoreNames.contains('kid')) d.createObjectStore('kid',{keyPath:'id'}); }; r.onsuccess=()=>{ clearTimeout(t); const d=r.result; d.onversionchange=()=>{ d.close(); dbP=null; }; d.onclose=()=>{ dbP=null; }; res(d); }; r.onerror=()=>{ clearTimeout(t); rej(r.error); }; }); dbP.catch(()=>{ dbP=null; }); } return dbP; }
+function db(){ if(!dbP){ dbP=new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('opslag reageert niet')),10000); const r=indexedDB.open('pip-stemmen',5); r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('ai')) d.createObjectStore('ai'); if(!d.objectStoreNames.contains('art')) d.createObjectStore('art',{keyPath:'id'}); if(!d.objectStoreNames.contains('clips')) d.createObjectStore('clips'); if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos',{keyPath:'id'}); if(!d.objectStoreNames.contains('kid')) d.createObjectStore('kid',{keyPath:'id'}); }; r.onsuccess=()=>{ clearTimeout(t); const d=r.result; d.onversionchange=()=>{ d.close(); dbP=null; }; d.onclose=()=>{ dbP=null; }; res(d); }; r.onerror=()=>{ clearTimeout(t); rej(r.error); }; }); dbP.catch(()=>{ dbP=null; }); } return dbP; }
 function tx(mode,fn,name='clips'){ return db().then(d=>new Promise((res,rej)=>{ const t=d.transaction(name,mode); fn(t.objectStore(name)); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); })); }
+/* AI-stem: gemaakt uit de eigen stem van een ouder. Eigen opnames gaan altijd voor. */
+const AI=new Map(); const aiAan=()=>S.aiStem!==false;
+async function loadAi(){ try{ await tx('readonly',st=>{ const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ AI.set(c.key,c.value); c.continue(); } }; },'ai'); }catch(e){ console.warn('ai',e); } }
+async function syncAi(){
+  try{
+    const kop=await fetch('ai-stem.json',{method:'HEAD',cache:'no-store'}); if(!kop.ok) return;
+    const merk=(kop.headers.get('etag')||kop.headers.get('last-modified')||'')+'|'+(kop.headers.get('content-length')||''); if(merk!=='|' && merk===store.get('aiMerk','') && AI.size) return;
+    const r=await fetch('ai-stem.json',{cache:'no-cache'}); if(!r.ok) return; const j=await r.json(); if(!j||j.app!=='pip-leerapp'||j.kind!=='ai'||!j.clips) return;
+    const nieuw=[]; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k) && typeof v==='string') try{ nieuw.push([k,dataURLToBlob(v)]); }catch(e){}
+    if(!nieuw.length) return; await tx('readwrite',st=>{ st.clear(); nieuw.forEach(([k,b])=>st.put(b,k)); },'ai'); AI.clear(); nieuw.forEach(([k,b])=>AI.set(k,b)); store.set('aiMerk',merk); askPersist();
+  }catch(e){ console.warn('ai',e); }
+}
 async function loadClips(){ try{ await tx('readonly',st=>{ const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ clips.set(c.key,c.value); c.continue(); } }; }); }catch(e){ console.warn('opslag',e); } }
 function stempel(naam,id){ const t=store.get(naam,{}); t[id]=Date.now(); store.set(naam,t); }
 async function putClip(id,blob,local){ await tx('readwrite',st=>st.put(blob,id)); clips.set(id,blob); if(local) stempel('recTime',id); }
@@ -752,7 +764,7 @@ const SFX = {
 let token=0, curAudio=null;
 function stopAudio(){ token++; pipPraat(false); try{ if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }catch(e){} if(curAudio){ try{ curAudio.pause(); }catch(e){} curAudio=null; } }
 async function say(keys,lang){ stopAudio(); const t=token; lang=lang||S.lang; for(const k of keys){ if(t!==token) return; await playKey(k,lang); } if(t===token) pipPraat(false); }
-function playKey(k,lang){ const b=clips.get(lang+':'+k); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
+function playKey(k,lang){ const b=clips.get(lang+':'+k)||(aiAan()?AI.get(lang+':'+k):null); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
 function playBlob(blob){
   return new Promise(res=>{
     const url=URL.createObjectURL(blob), a=new Audio(url); curAudio=a; let done=false;
@@ -1613,7 +1625,7 @@ document.addEventListener('pointerdown',unlockAudio,{capture:true});
 function choosePlayer(lang){
   unlockAudio(); ensureAC(); S.lang=lang; saveS();
   state.sessionStart=Date.now(); state.speelSec=0; state.sessionStars=0; state.done=false; state.greeted=false; state.sessionPracticed={};
-  voicesReady().then(()=>{ if(!hasVoice(lang) && countDone(lang)<ALL_KEYS.length) noVoiceWarn(lang); });
+  voicesReady().then(()=>{ if(!hasVoice(lang) && countDone(lang)<ALL_KEYS.length && !(aiAan()&&[...AI.keys()].some(k=>k.startsWith(lang+':')))) noVoiceWarn(lang); });
   try{ const de=document.documentElement; if(de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(()=>{}); }catch(e){}
   keepAwake(); goHome();
 }
@@ -1827,18 +1839,26 @@ async function analyzeWav(blob){
 }
 
 let vLang=S.lang, vIdx=0, rec=null;
-function vBase(){ return $('#w-all') && $('#w-all').checked ? ALL_KEYS : levelKeys(); }
+/* Stemstudio: 32 zinnen die je direct in de app hoort en die samen lang genoeg zijn als voorbeeld voor de AI-stem */
+const STUDIO=['praise1','praise2','praise3','great',...VERHALEN.flatMap(verhaalKeys)]; let studio=false;
+function renderStudio(){
+  const n=STUDIO.filter(k=>clips.has(vLang+':'+k)).length, wie=S.names[vLang]||'', ai=[...AI.keys()].filter(k=>k.startsWith(vLang+':')).length;
+  $('#st-stand').textContent=`${wie}, ${vLang==='ru'?'Russisch':'Nederlands'}: ${n} van ${STUDIO.length} zinnen.`+(ai?` AI-stem: ${ai} zinnen aanwezig.`:'');
+  $('#st-bar').style.width=(100*n/STUDIO.length)+'%'; $('#st-start').textContent = studio ? 'Studio sluiten' : n>=STUDIO.length ? 'Opnieuw nalopen' : n ? 'Verder inspreken' : 'Start inspreken'; $('#st-zip').disabled=n<10; $('#st-ai').checked=aiAan();
+}
+function vBase(){ if(studio) return STUDIO; return $('#w-all') && $('#w-all').checked ? ALL_KEYS : levelKeys(); }
 function vKeys(){ const b=vBase().filter(k=>!k.startsWith('l_') && !(k.startsWith('lat_')&&vLang!=='nl') && !(k.startsWith('cyr_')&&vLang!=='ru')); return $('#w-missing').checked ? b.filter(k=>!clips.has(vLang+':'+k)) : b; }
 /* Zet de opnamehulp op precies deze zin; de lijst kan gefilterd zijn, dus zoek in dezelfde lijst */
-function kiesZin(k){ $('#w-missing').checked=false; let i=vKeys().indexOf(k); if(i<0){ $('#w-all').checked=true; i=vKeys().indexOf(k); } vIdx=Math.max(0,i); hideReview(); renderVoice(); }
+function kiesZin(k){ if(studio && !STUDIO.includes(k)) studio=false; $('#w-missing').checked=false; let i=vKeys().indexOf(k); if(i<0){ $('#w-all').checked=true; i=vKeys().indexOf(k); } vIdx=Math.max(0,i); hideReview(); renderVoice(); }
 function renderVoice(){
+  renderStudio();
   setSel('#v-lang',vLang);
   const basis=vBase(), n=basis.filter(k=>clips.has(vLang+':'+k)).length, mis=basis.length-n;
   $('#v-bar').style.width=(100*n/Math.max(1,basis.length))+'%';
   $('#v-count').textContent=`${n} van ${basis.length} opgenomen in het ${vLang==='ru'?'Russisch':'Nederlands'}.`+(mis?` Nog ${mis} te gaan; bestaande opnames blijven altijd staan.`:'');
   const keys=vKeys();
   if(!keys.length){
-    $('#w-group').textContent=''; $('#w-text').textContent='Alles is opgenomen!'; $('#w-tip').textContent='Zet het vinkje uit om opnames te verbeteren.';
+    $('#w-group').textContent=''; $('#w-text').textContent=studio?'Klaar! Tik hieronder op Stembestand maken.':'Alles is opgenomen!'; $('#w-tip').textContent='Zet het vinkje uit om opnames te verbeteren.';
     $('#w-rec').disabled=true; ['#w-prev','#w-play','#w-del','#w-next'].forEach(s=>$(s).disabled=true);
   }else{
     vIdx=clamp(vIdx,0,keys.length-1); const k=keys[vIdx];
@@ -1853,13 +1873,20 @@ function renderVoice(){
     ks=ks.filter(k=>!(k.startsWith('lat_')&&vLang!=='nl') && !(k.startsWith('cyr_')&&vLang!=='ru'));
     const g=document.createElement('div'); g.className='v-group'; g.innerHTML=`<h4>${name}</h4>`;
     ks.forEach(k=>{ const r=document.createElement('div'); r.className='v-row';
-      r.innerHTML=`<span class="dot${clips.has(vLang+':'+k)?' ok':''}"></span><span class="t"></span>`; r.querySelector('.t').textContent=txt(k,vLang);
+      r.innerHTML=`<span class="dot${clips.has(vLang+':'+k)?' ok':aiAan()&&AI.has(vLang+':'+k)?' ai':''}"></span><span class="t"></span>`; r.querySelector('.t').textContent=txt(k,vLang);
       r.addEventListener('click',()=>{ if(rec) return; kiesZin(k); $('#v-wizard').scrollIntoView({behavior:'smooth'}); });
       g.appendChild(r); });
     list.appendChild(g);
   });
 }
-$('#v-lang').addEventListener('click',e=>{ const v=e.target.dataset.v; if(!v||rec) return; vLang=v; vIdx=0; renderVoice(); });
+$('#v-lang').addEventListener('click',e=>{ const v=e.target.dataset.v; if(!v||rec) return; vLang=v; vIdx=0; hideReview(); renderVoice(); });
+$('#st-start').addEventListener('click',()=>{ if(rec) return; studio=!studio; hideReview(); vIdx=0; $('#w-missing').checked=!STUDIO.every(k=>clips.has(vLang+':'+k)); renderVoice(); if(studio) $('#v-wizard').scrollIntoView({behavior:'smooth'}); });
+$('#st-ai').addEventListener('change',e=>{ S.aiStem=e.target.checked; saveS(); renderVoice(); });
+$('#st-zip').addEventListener('click',async()=>{
+  const files=[], regels=[]; for(const [id,b] of clips){ const [l,k]=id.split(':'); if(l!==vLang||!P[k]) continue; files.push({name:k+((b.type||'').includes('wav')?'.wav':'.webm'),data:new Uint8Array(await b.arrayBuffer())}); regels.push(k+'\t'+txt(k,l)); }
+  const alle=ALL_KEYS.filter(k=>!k.startsWith('l_')&&!(k.startsWith('lat_')&&vLang!=='nl')&&!(k.startsWith('cyr_')&&vLang!=='ru')).map(k=>k+'\t'+txt(k,vLang));
+  const enc=new TextEncoder(); files.push({name:'opgenomen.tsv',data:enc.encode(regels.join('\n')+'\n')},{name:'alle-zinnen.tsv',data:enc.encode(alle.join('\n')+'\n')});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(makeZip(files)); a.download=`stem-${vLang}.zip`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); });
 $('#w-missing').addEventListener('change',()=>{ vIdx=0; renderVoice(); });
 $('#w-all').addEventListener('change',()=>{ vIdx=0; renderVoice(); });
 $('#w-prev').addEventListener('click',()=>{ if(rec) return; hideReview(); vIdx--; renderVoice(); });
@@ -2474,6 +2501,6 @@ async function haalLokaal(){
   }catch(e){}
 }
 haalLokaal();
-loadClips().then(loadPhotos).then(fotoTijden).then(loadKid).then(syncVoices);
-window.__pip={giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
+loadClips().then(loadAi).then(loadPhotos).then(fotoTijden).then(loadKid).then(syncVoices).then(syncAi);
+window.__pip={AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
 })();

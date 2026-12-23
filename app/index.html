@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl" data-v="2.5.0">
+<html lang="nl" data-v="2.6.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=2.5.0">
+<link rel="stylesheet" href="styles.css?v=2.6.0">
 <title>Pip &amp; ik</title>
 </head>
 <body>
@@ -133,6 +133,13 @@
       <div class="progress-bar"><div id="v-bar"></div></div>
       <p class="note" id="v-count"></p>
 
+      <section class="studio">
+        <h3>Stemstudio</h3>
+        <p class="note">32 zinnen, ongeveer 5 minuten. Je hoort ze direct terug in de verhaaltjes. Samen zijn ze ook het voorbeeld waarmee een AI op jullie eigen pc de andere zinnen in jouw stem kan maken. Doe dit in een stille kamer en alleen met je eigen stem.</p>
+        <div class="bar"><div id="st-bar"></div></div><p class="note" id="st-stand"></p>
+        <div class="row"><button class="btn" id="st-start" type="button">Start inspreken</button><button class="btn ghost" id="st-zip" type="button">Stembestand maken</button><label class="chk"><input type="checkbox" id="st-ai"> AI-stem gebruiken</label></div>
+        <p class="note">Het stembestand is ook een back-up. Bewaar het op een plek van jullie zelf en deel het niet, want het is je echte stem.</p>
+      </section>
       <div class="wizard" id="v-wizard">
         <div class="w-group" id="w-group"></div>
         <div class="w-text" id="w-text"></div>
@@ -275,6 +282,6 @@
   <div class="fig-cele" id="fig-cele"></div>
 </div>
 
-<script src="app.js?v=2.5.0"></script>
+<script src="app.js?v=2.6.0"></script>
 </body>
 </html>
