@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.4.1';
+const VERSION = '2.5.0';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -55,6 +55,19 @@ const P = {
   t_pip:{nl:'Pip kiest',ru:'Пип выбирает'},
   t_zorg:{nl:'Verzorgen',ru:'Заботимся'},
   t_hide:{nl:'Verstoppertje',ru:'Прятки'},
+  t_story:{nl:'Verhaaltjes',ru:'Сказки'},
+  t_stick:{nl:'Plakboek',ru:'Наклейки'},
+  t_music:{nl:'Muziek',ru:'Музыка'},
+  v_einde:{nl:'Dat was het verhaaltje. Nog een keer?',ru:'Вот и сказочке конец. Ещё разок?'},
+  st_do:{nl:'Plak maar!',ru:'Приклеивай!'},
+  st_new:{nl:'Kijk, een nieuwe sticker!',ru:'Смотри, новая наклейка!'},
+  mu_do:{nl:'Speel maar mee!',ru:'Сыграй со мной!'},
+  h_bath:{nl:'In het bad!',ru:'В ванне!'},
+  h_closet:{nl:'In de kast!',ru:'В шкафу!'},
+  h_bush:{nl:'Achter de struik!',ru:'За кустом!'},
+  hp_bath:{nl:'Verstop hem in het bad!',ru:'Спрячь его в ванну!'},
+  hp_closet:{nl:'Verstop hem in de kast!',ru:'Спрячь его в шкаф!'},
+  hp_bush:{nl:'Verstop hem achter de struik!',ru:'Спрячь его за куст!'},
   h_count:{nl:'Ogen dicht! Een, twee, drie!',ru:'Закрой глазки! Раз, два, три!'},
   h_where:{nl:'Waar is hij? Zoek maar!',ru:'Где он? Ищи!'},
   h_not:{nl:'Hier niet!',ru:'Здесь нет!'},
@@ -207,11 +220,380 @@ function naamLetters(naam,lat){
 const LETTERS_NL=naamLetters(_inst.child||LOKAAL.child||'',true), LETTERS_RU=naamLetters(_inst.childRu||LOKAAL.childRu||'',false);
 const LETTERS_OLD=[{"key": "l_a", "nl": "A", "ru": "А"}, {"key": "l_b", "nl": "B", "ru": "Б"}, {"key": "l_m", "nl": "M", "ru": "М"}, {"key": "l_o", "nl": "O", "ru": "О"}, {"key": "l_p", "nl": "P", "ru": "П"}, {"key": "l_s", "nl": "S", "ru": "С"}, {"key": "l_t", "nl": "T", "ru": "Т"}, {"key": "l_i", "nl": "I", "ru": "И"}];
 const COUNT_EMOJI = ['🍎','🦆','⭐','🐞','🍓','🚗','🎈','🐟','🧸','🍌','🐣','🌼'];
+/* =========================================================
+   Eigen tekeningen: Pip, vrienden, dieren en decor. Alles vector, alles van onszelf.
+   ========================================================= */
+const verloop=(id,a,b,c)=>`<radialGradient id="${id}" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+/* o: {slaap, blij, muts, sjaal, nat, klas} */
+function pipSVG(o){
+  o=o||{}; const g='pg'+(++uid), b='pb'+uid;
+  const ogen = o.slaap
+    ? `<path d="M41 68q11 9 22 0M77 68q11 9 22 0" stroke="#2B2B40" stroke-width="4" fill="none" stroke-linecap="round"/>`
+    : o.blij
+    ? `<path d="M42 70q10-13 21 0M78 70q10-13 21 0" stroke="#2B2B40" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    : `<g class="eyes"><ellipse cx="52" cy="66" rx="11.5" ry="13.5" fill="#fff"/><ellipse cx="88" cy="66" rx="11.5" ry="13.5" fill="#fff"/>
+      <g class="kijk"><circle cx="54" cy="68" r="7.4" fill="#2B2B40"/><circle cx="87" cy="68" r="7.4" fill="#2B2B40"/><circle cx="56.8" cy="64.6" r="2.7" fill="#fff"/><circle cx="89.8" cy="64.6" r="2.7" fill="#fff"/><circle cx="51.6" cy="71" r="1.3" fill="#fff"/><circle cx="84.6" cy="71" r="1.3" fill="#fff"/></g></g>`;
+  return `<svg viewBox="0 0 140 140" class="pip ${o.klas||''}" aria-hidden="true"><defs>${verloop(g,'#FFEB94','#FFC636','#F39A12')}
+  <radialGradient id="${b}" cx=".5" cy=".25" r=".85"><stop offset="0" stop-color="#FFFBEA"/><stop offset="1" stop-color="#FFE09A"/></radialGradient></defs>
+  <ellipse class="schaduw" cx="70" cy="134" rx="36" ry="5" fill="rgba(20,30,60,.16)"/>
+  <g class="body">
+    <g class="kuif"><path d="M66 28C57 14 62 5 70 8c-2 6 0 12 3 18z" fill="#FFB020"/><path d="M71 28c-2-13 6-21 13-16-5 4-7 9-7 16z" fill="#FF9322"/></g>
+    <ellipse cx="54" cy="128" rx="12" ry="6.5" fill="#FF8A2A"/><ellipse cx="86" cy="128" rx="12" ry="6.5" fill="#FF8A2A"/>
+    <path class="wing-l" d="M27 72C8 70 4 92 14 100c4 0 6-3 8-5 1 3 4 4 6 2 3-4 4-9 4-13z" fill="#F2A01C"/>
+    <circle cx="70" cy="76" r="50" fill="url(#${g})"/>
+    <path d="M30 104a50 50 0 0 0 80 0 62 62 0 0 1-80 0z" fill="#E88D0A" opacity=".28"/>
+    <ellipse cx="70" cy="97" rx="31" ry="25" fill="url(#${b})"/>
+    <ellipse cx="50" cy="42" rx="15" ry="8" fill="#fff" opacity=".38" transform="rotate(-28 50 42)"/>
+    <path class="wing-r" d="M113 72c19-2 23 20 13 28-4 0-6-3-8-5-1 3-4 4-6 2-3-4-4-9-4-13z" fill="#F2A01C"/>
+    ${ogen}
+    <ellipse cx="38" cy="84" rx="8" ry="6" fill="#FF7E9D" opacity=".5"/><ellipse cx="102" cy="84" rx="8" ry="6" fill="#FF7E9D" opacity=".5"/>
+    <g class="snavel"><path class="onder" d="M62 82q8 11 16 0z" fill="#D95F12"/><path d="M60 82q10-10 20 0-10 6-20 0z" fill="#FF8A2A"/></g>
+    ${o.sjaal?`<path d="M26 98q44 26 88 0l2 11q-46 27-92 0z" fill="#E5484D"/><path d="M92 108l14 26-13 4-9-26z" fill="#C93A40"/><path d="M40 105l-2 10M56 111l-1 10M84 111l1 10" stroke="#fff" stroke-width="3" opacity=".7"/>`:''}
+    ${o.muts?`<path d="M28 48C30 10 110 10 112 48z" fill="#3B82E0"/><rect x="23" y="42" width="94" height="14" rx="7" fill="#EAF3FF"/><circle cx="70" cy="15" r="10" fill="#EAF3FF"/>`:''}
+    ${o.nat?`<path d="M34 34q-5 8 0 11 5-3 0-11zM108 40q-5 8 0 11 5-3 0-11zM70 40q-4 7 0 9 4-2 0-9z" fill="#7CC8FF"/>`:''}
+  </g></svg>`;
+}
+function milaSVG(o){
+  o=o||{}; const g='mg'+(++uid);
+  return `<svg viewBox="0 0 140 140" class="vriend mila ${o.klas||''}" aria-hidden="true"><defs>${verloop(g,'#D9CBE8','#B7A3CF','#8D78AC')}</defs>
+  <ellipse cx="70" cy="134" rx="30" ry="5" fill="rgba(20,30,60,.16)"/>
+  <g class="body"><path d="M100 122c26 4 34-14 24-26-6-6-12 0-8 6" stroke="#E7A3B4" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <g class="oor"><path d="M42 52C16 44 14 14 34 12c16-1 25 18 22 34z" fill="url(#${g})"/><path d="M41 44C26 38 25 22 35 21c9 0 14 12 12 20z" fill="#F4B9C6"/></g>
+    <g class="oor r"><path d="M98 52c26-8 28-38 8-40-16-1-25 18-22 34z" fill="url(#${g})"/><path d="M99 44c15-6 16-22 6-23-9 0-14 12-12 20z" fill="#F4B9C6"/></g>
+    <path d="M40 126q-4-34 30-36 34 2 30 36z" fill="#2FB6A8"/><circle cx="58" cy="112" r="3.5" fill="#fff" opacity=".8"/><circle cx="82" cy="108" r="3.5" fill="#fff" opacity=".8"/><circle cx="70" cy="120" r="3.5" fill="#fff" opacity=".8"/>
+    <ellipse cx="56" cy="129" rx="10" ry="5" fill="#E7A3B4"/><ellipse cx="84" cy="129" rx="10" ry="5" fill="#E7A3B4"/>
+    <path d="M28 70c0-24 20-36 42-36s42 12 42 36c0 20-26 31-42 31S28 90 28 70z" fill="url(#${g})"/>
+    <path d="M52 82c0-9 9-13 18-13s18 4 18 13-9 16-18 16-18-7-18-16z" fill="#F3EBFA"/>
+    ${o.slaap?`<path d="M42 66q8 7 16 0M82 66q8 7 16 0" stroke="#2B2B40" stroke-width="4" fill="none" stroke-linecap="round"/>`:`<g class="eyes"><circle cx="50" cy="65" r="7" fill="#2B2B40"/><circle cx="90" cy="65" r="7" fill="#2B2B40"/><circle cx="52.5" cy="62.5" r="2.5" fill="#fff"/><circle cx="92.5" cy="62.5" r="2.5" fill="#fff"/></g>`}
+    <ellipse cx="38" cy="79" rx="7" ry="5" fill="#FF8FA8" opacity=".5"/><ellipse cx="102" cy="79" rx="7" ry="5" fill="#FF8FA8" opacity=".5"/>
+    <ellipse cx="70" cy="76" rx="6" ry="4.5" fill="#E77F97"/><path d="M62 87q8 7 16 0" stroke="#2B2B40" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M50 82l-22-3M50 87l-21 5M90 82l22-3M90 87l21 5" stroke="#8D78AC" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    ${o.muts?'<path d="M36 46C40 18 100 18 104 46z" fill="#F2B632"/><rect x="31" y="41" width="78" height="12" rx="6" fill="#FFF3D1"/><circle cx="70" cy="22" r="8" fill="#FFF3D1"/>':''}
+  </g></svg>`;
+}
+function brunoSVG(o){
+  o=o||{}; const g='bg2'+(++uid);
+  return `<svg viewBox="0 0 160 180" class="vriend bruno ${o.klas||''}" aria-hidden="true"><defs>${verloop(g,'#C98F62','#A66A3F','#7F4B27')}</defs>
+  <ellipse cx="80" cy="174" rx="52" ry="6" fill="rgba(20,30,60,.16)"/>
+  <g class="body">
+    <circle cx="36" cy="30" r="18" fill="url(#${g})"/><circle cx="36" cy="31" r="9" fill="#E3B48B"/><circle cx="124" cy="30" r="18" fill="url(#${g})"/><circle cx="124" cy="31" r="9" fill="#E3B48B"/>
+    <path d="M22 168q-10-66 58-70 68 4 58 70z" fill="url(#${g})"/><ellipse cx="80" cy="142" rx="34" ry="30" fill="#E3B48B"/>
+    <path class="arm-l" d="M34 108c-24 6-28 34-18 42 10 4 20-10 26-22z" fill="#8F5730"/><path class="arm-r" d="M126 108c24 6 28 34 18 42-10 4-20-10-26-22z" fill="#8F5730"/>
+    <ellipse cx="52" cy="169" rx="19" ry="8" fill="#7F4B27"/><ellipse cx="108" cy="169" rx="19" ry="8" fill="#7F4B27"/>
+    <path d="M18 66c0-32 28-50 62-50s62 18 62 50-30 46-62 46-62-14-62-46z" fill="url(#${g})"/>
+    <ellipse cx="80" cy="84" rx="30" ry="22" fill="#F0CDA8"/>
+    ${o.slaap?`<path d="M40 62q10 8 20 0M100 62q10 8 20 0" stroke="#2B2B40" stroke-width="4.5" fill="none" stroke-linecap="round"/>`:`<g class="eyes"><circle cx="50" cy="61" r="7.5" fill="#2B2B40"/><circle cx="110" cy="61" r="7.5" fill="#2B2B40"/><circle cx="53" cy="58" r="2.6" fill="#fff"/><circle cx="113" cy="58" r="2.6" fill="#fff"/></g>`}
+    <ellipse cx="80" cy="75" rx="11" ry="8" fill="#3A2418"/><ellipse cx="77" cy="72.5" rx="3.5" ry="2" fill="#fff" opacity=".5"/>
+    <path d="M80 83v6M66 90q14 11 28 0" stroke="#3A2418" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="32" cy="80" rx="9" ry="6.5" fill="#FF8A7A" opacity=".4"/><ellipse cx="128" cy="80" rx="9" ry="6.5" fill="#FF8A7A" opacity=".4"/>
+    ${o.sjaal?'<path d="M30 102q50 24 100 0l3 13q-53 26-106 0z" fill="#3FA66B"/><path d="M42 112l-13 34 15 4 12-34z" fill="#2E8752"/>':''}
+  </g></svg>`;
+}
+/* ---------- Acht boerderijdieren in een stijl ---------- */
+const oogjes=(x1,x2,y,r=5.5)=>`<g class="eyes"><circle cx="${x1}" cy="${y}" r="${r}" fill="#2B2B40"/><circle cx="${x2}" cy="${y}" r="${r}" fill="#2B2B40"/><circle cx="${x1+2}" cy="${y-2}" r="${r*.36}" fill="#fff"/><circle cx="${x2+2}" cy="${y-2}" r="${r*.36}" fill="#fff"/></g>`;
+const wangen=(x1,x2,y)=>`<ellipse cx="${x1}" cy="${y}" rx="6" ry="4.5" fill="#FF7E9D" opacity=".45"/><ellipse cx="${x2}" cy="${y}" rx="6" ry="4.5" fill="#FF7E9D" opacity=".45"/>`;
+const DIER={
+  a_cow:`<path d="M24 24c-6-10 0-18 8-16 0 8 2 12 8 16zM76 24c6-10 0-18-8-16 0 8-2 12-8 16z" fill="#F3DDB3"/><path d="M22 36C8 26 2 36 8 44c6 5 12 3 17-1zM78 36c14-10 20 0 14 8-6 5-12 3-17-1z" fill="#6B4B3A"/><rect x="20" y="18" width="60" height="66" rx="29" fill="#FFF9F1"/><path d="M50 18c18 0 30 12 30 28-10 8-24 2-26-10-1-8-6-12-4-18z" fill="#6B4B3A"/><ellipse cx="50" cy="73" rx="29" ry="19" fill="#FFB9B4"/><ellipse cx="40" cy="70" rx="4" ry="5" fill="#C9706F"/><ellipse cx="60" cy="70" rx="4" ry="5" fill="#C9706F"/><path d="M41 82q9 6 18 0" stroke="#A85353" stroke-width="3" fill="none" stroke-linecap="round"/>${oogjes(36,64,46)}`,
+  a_dog:`<path d="M24 26C6 26 2 58 14 70c10 4 16-10 18-24zM76 26c18 0 22 32 10 44-10 4-16-10-18-24z" fill="#8A5530"/><path d="M50 14c24 0 34 16 34 36S70 88 50 88 16 70 16 50s10-36 34-36z" fill="#E2A567"/><path d="M50 14c-5 14-5 26 0 36 5-10 5-22 0-36z" fill="#FFF3E0"/><ellipse cx="50" cy="66" rx="22" ry="18" fill="#FFF3E0"/><path d="M42 72q8 20 16 0z" fill="#FF7A8A"/><ellipse cx="50" cy="58" rx="8.5" ry="6.5" fill="#33262A"/><path d="M36 69q14 9 28 0" stroke="#33262A" stroke-width="3" fill="none" stroke-linecap="round"/>${oogjes(34,66,45)}`,
+  a_cat:`<path d="M18 44L16 10l24 14zM82 44l2-34-24 14z" fill="#6E7FA3"/><path d="M22 34l-1-15 13 8zM78 34l1-15-13 8z" fill="#FFB6C1"/><path d="M50 18c25 0 36 15 36 34S70 86 50 86 14 71 14 52s11-34 36-34z" fill="#8FA0C6"/><path d="M42 19l3 13M50 18v15M58 19l-3 13" stroke="#6E7FA3" stroke-width="5" stroke-linecap="round"/><ellipse cx="50" cy="66" rx="19" ry="13" fill="#F1F4FC"/><path d="M45 58h10l-5 6z" fill="#FF8FA3"/><path d="M50 64q-7 9-13 3M50 64q7 9 13 3" stroke="#2B2B40" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 60L8 56M26 66L9 69M74 60l18-4M74 66l17 3" stroke="#F1F4FC" stroke-width="2.6" stroke-linecap="round"/>${oogjes(34,66,49,6)}`,
+  a_pig:`<path d="M20 34c-8-14-2-24 6-22 8 2 14 8 16 14zM80 34c8-14 2-24-6-22-8 2-14 8-16 14z" fill="#F08BA5"/><path d="M50 16c25 0 37 16 37 36S70 87 50 87 13 72 13 52s12-36 37-36z" fill="#FFB3C6"/><ellipse cx="50" cy="60" rx="19" ry="14" fill="#F08BA5"/><ellipse cx="43" cy="60" rx="3.8" ry="5.5" fill="#B85470"/><ellipse cx="57" cy="60" rx="3.8" ry="5.5" fill="#B85470"/><path d="M41 78q9 6 18 0" stroke="#B85470" stroke-width="3" fill="none" stroke-linecap="round"/>${wangen(24,76,62)}${oogjes(33,67,43)}`,
+  a_sheep:`<g fill="#FFFDF7"><circle cx="50" cy="24" r="18"/><circle cx="28" cy="32" r="17"/><circle cx="72" cy="32" r="17"/><circle cx="18" cy="52" r="15"/><circle cx="82" cy="52" r="15"/><circle cx="27" cy="72" r="16"/><circle cx="73" cy="72" r="16"/><circle cx="50" cy="78" r="17"/></g><path d="M26 50c-12-6-20 0-18 8 6 6 14 5 20 0zM74 50c12-6 20 0 18 8-6 6-14 5-20 0z" fill="#8C7466"/><path d="M50 32c16 0 24 10 24 24S62 84 50 84 26 70 26 56s8-24 24-24z" fill="#A98D7C"/><g fill="#FFFDF7"><circle cx="40" cy="33" r="9"/><circle cx="52" cy="30" r="10"/><circle cx="63" cy="34" r="8"/></g><path d="M45 66h10l-5 5z" fill="#5E473B"/><path d="M50 71q-5 6-9 2M50 71q5 6 9 2" stroke="#5E473B" stroke-width="2.6" fill="none" stroke-linecap="round"/>${oogjes(39,61,55,5)}`,
+  a_duck:`<path d="M46 14c-4-9 6-12 8-6 6-5 11 2 5 8z" fill="#2E8C63"/><path d="M50 12c24 0 35 16 35 36S70 86 50 86 15 68 15 48s11-36 35-36z" fill="#3FAE7D"/><path d="M17 62c8 6 58 6 66 0-4 16-18 24-33 24S21 78 17 62z" fill="#FFFDF7"/><path d="M24 58c4-9 14-10 26-10s22 1 26 10c-6 9-16 10-26 10s-20-1-26-10z" fill="#FFA62B"/><path d="M28 60q22 8 44 0-6 14-22 14T28 60z" fill="#E4830F"/><path d="M24 58c4-9 14-10 26-10s22 1 26 10q-26 7-52 0z" fill="#FFB84D"/><circle cx="44" cy="54" r="1.8" fill="#B8660A"/><circle cx="56" cy="54" r="1.8" fill="#B8660A"/>${oogjes(33,67,37,6)}`,
+  a_horse:`<path d="M30 24L26 4l16 12zM70 24l4-20-16 12z" fill="#9C5F35"/><path d="M50 10c18 0 27 12 27 28 0 12-4 18-5 28-1 14-10 24-22 24S29 80 28 66c-1-10-5-16-5-28 0-16 9-28 27-28z" fill="#BF7A48"/><path d="M50 6c-12 2-14 12-8 22 2 8 0 12 4 16 6-2 10-8 10-14 6-6 6-22-6-24z" fill="#5A3420"/><path d="M50 58c13 0 21 6 21 16S62 92 50 92 29 84 29 74s8-16 21-16z" fill="#F2D2B0"/><ellipse cx="41" cy="72" rx="3.4" ry="4.6" fill="#8A5636"/><ellipse cx="59" cy="72" rx="3.4" ry="4.6" fill="#8A5636"/><path d="M41 82q9 6 18 0" stroke="#8A5636" stroke-width="3" fill="none" stroke-linecap="round"/>${oogjes(33,67,44)}`,
+  a_hen:`<path d="M36 20c-6-10 4-16 9-9 1-11 14-11 14 0 6-6 14 1 8 10z" fill="#E5484D"/><path d="M50 16c24 0 35 15 35 35S70 87 50 87 15 71 15 51s11-35 35-35z" fill="#FFF6E9"/><path d="M15 54c-8 4-9 16-2 22 6-2 9-8 10-13zM85 54c8 4 9 16 2 22-6-2-9-8-10-13z" fill="#EBD9BF"/><path d="M44 66c-4 12 2 18 6 12 4 6 10 0 6-12z" fill="#E5484D"/><path d="M38 56q12-12 24 0-12 14-24 0z" fill="#FFA62B"/><path d="M38 56q12 5 24 0" stroke="#D97F0C" stroke-width="2.5" fill="none"/>${wangen(27,73,60)}${oogjes(34,66,44,5.8)}`
+};
+const dierSVG=key=>`<svg viewBox="0 0 100 100" class="dier" aria-hidden="true">${DIER[key]}</svg>`;
+/* ---------- Losse spullen ---------- */
+const DING={
+  boom:`<path d="M44 60h14l4 38H40z" fill="#8A5A38"/><path d="M50 62l-14-14M52 66l14-12" stroke="#8A5A38" stroke-width="5" stroke-linecap="round"/><g class="kruin"><circle cx="30" cy="40" r="21" fill="#4BB462"/><circle cx="70" cy="40" r="21" fill="#4BB462"/><circle cx="50" cy="25" r="24" fill="#5FCB78"/><circle cx="50" cy="48" r="20" fill="#5FCB78"/><circle cx="40" cy="20" r="7" fill="#8BE09C" opacity=".7"/></g>`,
+  dennen:`<rect x="45" y="80" width="11" height="18" rx="2" fill="#7A4D30"/><path d="M50 6l22 32H28zM50 26l28 34H22zM50 50l34 34H16z" fill="#2F8F63"/><path d="M50 6l9 13q-9 6-18 0zM39 45q11 8 22 0l-11-19zM36 72q14 9 28 0L50 50z" fill="#fff" opacity=".92"/>`,
+  struik:`<circle cx="25" cy="66" r="22" fill="#3FA35C"/><circle cx="75" cy="66" r="22" fill="#3FA35C"/><circle cx="50" cy="54" r="27" fill="#4BB462"/><rect x="5" y="66" width="90" height="26" rx="13" fill="#3FA35C"/><g fill="#FF8FB4"><circle cx="30" cy="58" r="4.5"/><circle cx="62" cy="46" r="4.5"/><circle cx="74" cy="70" r="4.5"/><circle cx="46" cy="72" r="4.5"/></g>`,
+  bloem:`<path d="M50 54v42" stroke="#3FA35C" stroke-width="6" stroke-linecap="round"/><path d="M50 80q16-2 18-14-16 0-18 14z" fill="#4BB462"/><g fill="#FF8FB4"><circle cx="50" cy="20" r="13"/><circle cx="68" cy="34" r="13"/><circle cx="61" cy="54" r="13"/><circle cx="39" cy="54" r="13"/><circle cx="32" cy="34" r="13"/></g><circle cx="50" cy="39" r="11" fill="#FFD028"/>`,
+  paraplu:`<path d="M50 14v66q0 12-11 12-9 0-9-9" stroke="#6B4B3A" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M4 50C6 22 28 8 50 8s44 14 46 42q-8-8-16 0-8-8-15 0-7-9-15 0-8-9-15 0-7-8-15 0-8-8-16 0z" fill="#E5484D"/><path d="M35 50C35 28 42 14 50 8c8 6 15 20 15 42q-7-9-15 0-8-9-15 0z" fill="#FF7A6E"/>`,
+  appel:`<path d="M50 30c-10-10-36-6-36 22 0 24 18 42 28 40 5-1 11-1 16 0 10 2 28-16 28-40 0-28-26-32-36-22z" fill="#E5383F"/><path d="M50 30q-2-14 6-22" stroke="#6B4B3A" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 18c8-10 20-8 24-4-6 10-16 10-24 4z" fill="#4BB462"/><ellipse cx="30" cy="48" rx="6" ry="11" fill="#fff" opacity=".45" transform="rotate(18 30 48)"/>`,
+  sneeuwpop:`<circle cx="50" cy="70" r="27" fill="#fff"/><circle cx="50" cy="32" r="19" fill="#fff"/><path d="M25 80a27 27 0 0 0 50 0 34 34 0 0 1-50 0z" fill="#CFE4F5"/><circle cx="43" cy="28" r="2.8" fill="#2B2B40"/><circle cx="57" cy="28" r="2.8" fill="#2B2B40"/><path d="M50 33l17 4-17 4z" fill="#FF8A2A"/><path d="M34 47q16 9 32 0l1 7q-17 9-34 0z" fill="#E5484D"/><circle cx="50" cy="64" r="2.6" fill="#2B2B40"/><circle cx="50" cy="75" r="2.6" fill="#2B2B40"/><path d="M34 15h32v5H34z" fill="#2B2B40"/><rect x="39" y="1" width="22" height="16" rx="2" fill="#2B2B40"/>`,
+  zon:`<g class="stralen" stroke="#FFC636" stroke-width="7" stroke-linecap="round"><path d="M50 4v10M50 86v10M4 50h10M86 50h10M17 17l8 8M75 75l8 8M83 17l-8 8M25 75l-8 8"/></g><circle cx="50" cy="50" r="28" fill="#FFD84D"/><circle cx="41" cy="46" r="3.2" fill="#8A5A00"/><circle cx="59" cy="46" r="3.2" fill="#8A5A00"/><path d="M40 57q10 9 20 0" stroke="#8A5A00" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+  maan:`<path d="M62 8a42 42 0 1 0 28 62A36 36 0 0 1 62 8z" fill="#FFE9A8"/><path d="M36 50q5 4 10 0M30 66q10 8 20 2" stroke="#C99A2E" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+  boot:`<path d="M50 8v54" stroke="#8A5A38" stroke-width="5"/><path d="M54 10q30 18 32 46H54z" fill="#FFF6E9"/><path d="M46 18q-22 16-26 38h26z" fill="#FF8FB4"/><path d="M8 64h84q-6 26-24 26H32Q14 90 8 64z" fill="#3B82E0"/><path d="M8 64h84l-2 8H10z" fill="#fff" opacity=".8"/>`,
+  vlinder:`<path d="M48 48C30 14 6 20 8 42c2 14 18 18 32 12-14 4-18 30-4 34 10 2 14-20 14-32z" fill="#A45CFF"/><path d="M52 48c18-34 42-28 40-6-2 14-18 18-32 12 14 4 18 30 4 34-10 2-14-20-14-32z" fill="#C08BFF"/><rect x="47" y="34" width="6" height="42" rx="3" fill="#2B2B40"/><circle cx="24" cy="38" r="6" fill="#FFD028"/><circle cx="76" cy="38" r="6" fill="#FFD028"/>`,
+  taart:`<rect x="14" y="50" width="72" height="38" rx="8" fill="#F7C98B"/><path d="M14 58q0-14 12-14h48q12 0 12 14-6 12-12 0-6 14-12 0-6 14-12 0-6 14-12 0-6 14-12 0-6 12-12 0z" fill="#FF8FB4"/><rect x="47" y="22" width="6" height="22" rx="2" fill="#3FA7FF"/><path d="M50 8q8 8 0 14-8-6 0-14z" fill="#FFB020"/><rect x="8" y="86" width="84" height="6" rx="3" fill="#DDE6F2"/>`
+};
+const dingSVG=(k,klas)=>`<svg viewBox="0 0 100 100" class="ding ${klas||''}" aria-hidden="true">${DING[k]}</svg>`;
+/* Plaatst een tekening in een grotere scene */
+const zet=(svg,x,y,b,h,klas,extra)=>svg.replace('<svg ',`<svg x="${x}" y="${y}" width="${b}" height="${h||b}" overflow="visible" ${extra||''} `).replace('class="',`class="${klas||''} `);
+
+/* ---------- De wereld achter de app: dag, avond en seizoen ---------- */
+function wereld(){
+  const nu=new Date(), u=nu.getHours()+nu.getMinutes()/60, m=nu.getMonth();
+  const seizoen = m===11||m<=1 ? 'winter' : m<=4 ? 'lente' : m<=7 ? 'zomer' : 'herfst';
+  const tijd = u<6.5||u>=20 ? 'nacht' : u>=17.5 ? 'avond' : 'dag';
+  const sky=$('#sky'); if(sky.dataset.t===tijd+seizoen) return; sky.dataset.t=tijd+seizoen; sky.className=tijd+' '+seizoen;
+  sky.querySelectorAll('.decor').forEach(x=>x.remove());
+  const d=document.createElement('div'); d.className='decor';
+  const boom = seizoen==='winter' ? 'dennen' : 'boom';
+  let h=`<div class="hemel">${dingSVG(tijd==='nacht'?'maan':'zon')}</div>`;
+  if(tijd!=='dag') for(let i=0;i<16;i++) h+=`<i class="ster" style="left:${(i*37+11)%97}%;top:${(i*17+7)%44}%;animation-delay:${-(i%7)*.6}s"></i>`;
+  h+=`<div class="land"><div class="b b1">${dingSVG(boom)}</div><div class="b b2">${dingSVG(boom)}</div><div class="b b3">${dingSVG(seizoen==='winter'?'sneeuwpop':'struik')}</div>`;
+  if(seizoen==='lente'||seizoen==='zomer') h+=[8,24,63,80].map((x,i)=>`<div class="bl" style="left:${x}%;animation-delay:${-i*.7}s">${dingSVG('bloem')}</div>`).join('')+`<div class="vl">${dingSVG('vlinder')}</div>`;
+  h+='</div>';
+  if(seizoen==='winter') for(let i=0;i<22;i++) h+=`<i class="vlok" style="left:${(i*41+5)%100}%;--s:${6+(i*7)%9}px;animation-duration:${9+(i*5)%9}s;animation-delay:${-(i*3)%16}s"></i>`;
+  if(seizoen==='herfst') for(let i=0;i<9;i++) h+=`<i class="blad" style="left:${(i*41+5)%100}%;background:${['#E58A2B','#D9572B','#E8B93A'][i%3]};animation-duration:${11+(i*5)%8}s;animation-delay:${-(i*4)%16}s"></i>`;
+  d.innerHTML=h; sky.appendChild(d);
+}
+/* ---------- Pip leeft: kijkt mee, praat, lacht en dommelt in ---------- */
+let kijkRaf=0;
+document.addEventListener('pointermove',e=>{ if(kijkRaf) return; const x=e.clientX,y=e.clientY; kijkRaf=requestAnimationFrame(()=>{ kijkRaf=0; pipKijk(x,y); }); },{passive:true});
+document.addEventListener('pointerdown',e=>{ pipKijk(e.clientX,e.clientY); wakker(); },{passive:true,capture:true});
+function pipKijk(x,y){
+  document.querySelectorAll('.pip-slot .pip .kijk').forEach(k=>{ const r=k.ownerSVGElement.getBoundingClientRect(); if(!r.width) return;
+    const dx=x-(r.left+r.width/2), dy=y-(r.top+r.height*.48), l=Math.hypot(dx,dy)||1, f=Math.min(1,l/160);
+    k.style.transform=`translate(${(dx/l*4*f).toFixed(1)}px,${(dy/l*5*f).toFixed(1)}px)`; });
+}
+const pipPraat=aan=>document.body.classList.toggle('praat',aan);
+let dommelT=0;
+function wakker(){ document.body.classList.remove('dommel'); clearTimeout(dommelT); dommelT=setTimeout(()=>{ if($('#s-home').classList.contains('active') && $('#parent').hidden) document.body.classList.add('dommel'); },45000); }
+function pipKietel(slot){ const p=$(slot+' .pip'); if(!p) return; ensureAC(); p.classList.remove('kietel'); void p.getBoundingClientRect(); p.classList.add('kietel'); setTimeout(()=>p.classList.remove('kietel'),900); [660,880,740,990].forEach((f,i)=>tone(f,i*.08,.1,'triangle',.1,f*1.25)); }
+
+/* =========================================================
+   Verhaaltjes: bewegende bladzijden. Op elke bladzijde kan ze iets aantikken.
+   ========================================================= */
+const W=1000,H=600;
+const lucht=(a,b)=>{ const i='lu'+(++uid); return `<defs><linearGradient id="${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${i})"/>`; };
+const heuvels=(a,b)=>`<ellipse cx="250" cy="640" rx="560" ry="210" fill="${a}"/><ellipse cx="830" cy="660" rx="520" ry="200" fill="${b}"/>`;
+const wolk=(x,y,s,kl,klas)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="${klas||'zweef'}" fill="${kl||'#fff'}"><circle cx="0" cy="0" r="34"/><circle cx="42" cy="-20" r="44"/><circle cx="92" cy="-4" r="36"/><rect x="-32" y="-4" width="160" height="38" rx="19"/></g></g>`;
+const druppels=(n,klas)=>`<g class="${klas||'regen'}">${Array.from({length:n},(_,i)=>`<path d="M${(i*83+20)%W} -30q-7 13 0 18 7-5 0-18z" fill="#4F9FE0" style="animation-delay:${-(i%11)*.11}s;animation-duration:${.9+(i%5)*.13}s"/>`).join('')}</g>`;
+const vlokken=n=>`<g class="sneeuw">${Array.from({length:n},(_,i)=>`<circle cx="${(i*97+30)%W}" cy="-12" r="${4+(i*3)%6}" fill="#fff" style="animation-delay:${-(i%13)*.7}s;animation-duration:${5+(i%5)}s"/>`).join('')}</g>`;
+const sterren=n=>Array.from({length:n},(_,i)=>`<circle class="twinkel" cx="${(i*131+40)%W}" cy="${(i*67+25)%280}" r="${3+i%3}" fill="#FFF3C4" style="animation-delay:${-(i%6)*.5}s"/>`).join('');
+const kamer=(muur,vloer,nacht)=>`<rect width="${W}" height="${H}" fill="${muur}"/><g fill="#fff" opacity=".13">${Array.from({length:28},(_,i)=>`<circle cx="${(i%7)*150+(i%14<7?40:115)}" cy="${Math.floor(i/7)*105+50}" r="11"/>`).join('')}</g><rect y="440" width="${W}" height="160" fill="${vloer}"/><rect y="432" width="${W}" height="14" fill="#fff" opacity=".6"/>
+  <g transform="translate(640 70)"><rect x="-14" y="-14" width="248" height="238" rx="20" fill="#fff"/><rect width="220" height="210" rx="10" fill="${nacht?'#26336B':'#A9DCFF'}"/>${nacht?zet(dingSVG('maan'),115,20,85):zet(dingSVG('zon'),125,16,80)}<path d="M110 0v210M0 105h220" stroke="#fff" stroke-width="11"/></g>`;
+const bedje=(x,y,b,kleur,wie)=>`<g transform="translate(${x} ${y}) scale(${b/300})"><rect x="0" y="-20" width="22" height="170" rx="10" fill="#A56B3F"/><rect x="278" y="30" width="22" height="120" rx="10" fill="#A56B3F"/><rect x="10" y="70" width="280" height="50" rx="12" fill="#C98952"/><rect x="24" y="28" width="96" height="52" rx="22" fill="#fff"/>${wie}<g class="adem"><path d="M46 72q118-44 238 2v46H46z" fill="${kleur}"/><path d="M46 72q118-44 238 2v14Q164 46 46 88z" fill="#fff" opacity=".55"/></g></g>`;
+const tikplek=(inhoud,klas,x,y,b,h)=>`<g class="tik ${klas||''}"><g class="tk">${inhoud}</g>${b?`<rect x="${x}" y="${y}" width="${b}" height="${h}" fill="#000" opacity="0"/>`:''}</g>`;
+const VERHALEN=[
+ {id:'regen',kleur:'blue',nl:'Pip en de regen',ru:'Пип и дождик',kaft:()=>zet(pipSVG({nat:1}),30,42,56)+zet(dingSVG('paraplu'),20,0,76),blz:[
+  {nl:'Tik, tik, tik. Wat hoort Pip?',ru:'Кап, кап, кап. Что слышит Пип?',sfx:'tik',s:()=>lucht('#9CC7E6','#DCEFFA')+heuvels('#7ED08E','#62C27A')+druppels(9)+zet(pipSVG({klas:'luistert'}),380,250,270)+tikplek(wolk(120,140,1.9,'#8FA6BF')+wolk(560,115,1.6,'#A3B7CC'),'schud')},
+  {nl:'Het regent! Pip wordt helemaal nat.',ru:'Идёт дождь! Пип весь промок.',sfx:'spat',s:()=>lucht('#7F9FBD','#C4DBEA')+wolk(100,145,2,'#6F869F')+wolk(480,140,2,'#7C93AC')+heuvels('#6BBE7E','#52AE6B')+druppels(34)+tikplek(zet(pipSVG({nat:1,klas:'bibber'}),350,240,300),'spring')},
+  {nl:'Muis heeft een paraplu. Kom maar, Pip!',ru:'У Мышки есть зонтик. Иди сюда, Пип!',sfx:'plop',s:()=>lucht('#7F9FBD','#C4DBEA')+wolk(110,140,1.9,'#6F869F')+heuvels('#6BBE7E','#52AE6B')+druppels(26)+zet(milaSVG(),560,290,240)+tikplek(zet(dingSVG('paraplu'),370,40,400),'draai')+zet(pipSVG({nat:1}),350,270,260,0,'aanloop')},
+  {nl:'Een grote plas! Pip springt erin. Plons!',ru:'Большая лужа! Пип прыгает. Плюх!',sfx:'plons',s:()=>lucht('#A9CBE3','#E3F1F9')+heuvels('#7ED08E','#62C27A')+druppels(6)+`<ellipse cx="510" cy="520" rx="290" ry="54" fill="#5FB3EC"/><ellipse class="kring" cx="510" cy="516" rx="180" ry="30" fill="none" stroke="#CBEAFF" stroke-width="8"/>`+tikplek(zet(pipSVG({blij:1}),370,230,290)+`<g class="spetters" fill="#8FD0FA">${[-190,-120,-60,60,120,190].map((x,i)=>`<path d="M${510+x} 500q-13 22 0 32 13-10 0-32z" style="--dx:${x*.55}px;--dy:${-120-(i%3)*50}px"/>`).join('')}</g>`,'plons')},
+  {nl:'Daar is de zon weer. De regen stopt.',ru:'Выглянуло солнышко. Дождик кончился.',sfx:'chime',s:()=>lucht('#79C8FF','#E2F6FF')+tikplek(zet(dingSVG('zon'),600,20,270),'draaizon')+wolk(120,110,1.6)+heuvels('#84DB95','#66CC80')+zet(milaSVG(),180,300,230)+zet(pipSVG({blij:1}),390,270,270)+zet(dingSVG('bloem'),730,400,130,0,'wuif')+zet(dingSVG('bloem'),850,430,100,0,'wuif')},
+  {nl:'Kijk, een regenboog! Welke kleuren zie jij?',ru:'Смотри, радуга! Какие цвета ты видишь?',sfx:'toonladder',s:()=>lucht('#79C8FF','#E2F6FF')+tikplek(['#FF4B55','#FF8A2A','#FFD028','#3CC66B','#2F8CFF','#A45CFF'].map((k,i)=>`<path class="boog" pathLength="1" style="animation-delay:${i*.18}s" d="M${90+i*32} 520a${410-i*32} ${410-i*32} 0 0 1 ${820-i*64} 0" fill="none" stroke="${k}" stroke-width="33"/>`).join(''),'gloei')+heuvels('#84DB95','#66CC80')+wolk(70,470,1.3)+wolk(800,480,1.3)+zet(pipSVG({blij:1}),330,330,220)+zet(milaSVG(),520,345,200)}]},
+ {id:'appel',kleur:'red',nl:'De hoge appel',ru:'Яблоко высоко',kaft:()=>zet(dingSVG('appel'),14,6,72),blz:[
+  {nl:'Pip ziet een rode appel. De appel hangt hoog.',ru:'Пип видит красное яблоко. Оно висит высоко.',sfx:'plop',s:()=>appelDecor()+tikplek(zet(dingSVG('appel'),560,120,95),'bungel',540,100,140,140)+zet(pipSVG({klas:'omhoog'}),260,320,230)},
+  {nl:'Pip springt. Hop, hop! Te hoog.',ru:'Пип прыгает. Оп, оп! Слишком высоко.',sfx:'boing',s:()=>appelDecor()+zet(dingSVG('appel'),560,120,95,0,'bungel')+tikplek(zet(pipSVG(),480,330,220,0,'hop'),'spring')},
+  {nl:'Muis helpt mee. Nog steeds te hoog.',ru:'Мышка помогает. Всё равно высоко.',sfx:'boing',s:()=>appelDecor()+zet(dingSVG('appel'),560,120,95,0,'bungel')+zet(pipSVG(),470,370,210)+tikplek(zet(milaSVG(),495,245,150,0,'wiebeltoren'),'spring')},
+  {nl:'Daar komt Beer. Beer is groot!',ru:'Вот идёт Мишка. Мишка большой!',sfx:'stap',s:()=>appelDecor()+zet(dingSVG('appel'),560,120,95)+zet(pipSVG({blij:1}),90,370,190)+zet(milaSVG(),250,390,170)+tikplek(zet(brunoSVG(),640,200,330,370,'komtaan'),'stamp')},
+  {nl:'Samen lukt het. Ze hebben de appel!',ru:'Вместе получилось. Яблоко у них!',sfx:'chime',s:()=>appelDecor()+zet(brunoSVG(),400,250,300,340)+zet(pipSVG({blij:1}),465,130,170,0,'wiebeltoren')+tikplek(zet(dingSVG('appel'),503,14,96,0,'juich'),'draai',480,0,150,130)+zet(milaSVG(),180,380,180)},
+  {nl:'Eén appel, drie vrienden. Ze delen. Hap!',ru:'Одно яблоко, три друга. Они делятся. Ам!',sfx:'hap',s:()=>appelDecor()+`<ellipse cx="500" cy="540" rx="400" ry="50" fill="#FF8FB4"/><ellipse cx="500" cy="536" rx="370" ry="40" fill="#FFC2D6"/>`+zet(brunoSVG(),360,190,280,320)+zet(pipSVG({blij:1}),150,320,210)+zet(milaSVG(),640,325,200)+[250,500,740].map((x,i)=>tikplek(zet(dingSVG('appel'),x-35,470,72),'hapje',x-50,455,100,100)).join('')}]},
+ {id:'sneeuw',kleur:'purple',nl:'Pip in de sneeuw',ru:'Пип и снег',kaft:()=>zet(dingSVG('sneeuwpop'),14,6,74),blz:[
+  {nl:'Alles is wit. Het sneeuwt!',ru:'Всё белое. Идёт снег!',sfx:'ting',s:()=>sneeuwDecor()+tikplek(zet(dingSVG('dennen'),80,170,260)+zet(dingSVG('dennen'),720,200,230),'schud')+zet(pipSVG({klas:'omhoog'}),390,290,250)+vlokken(26)},
+  {nl:'Pip heeft het koud. Muts op, sjaal om!',ru:'Пип замёрз. Надеваем шапку и шарф!',sfx:'plop',s:()=>sneeuwDecor()+zet(dingSVG('dennen'),760,190,220)+tikplek(zet(pipSVG({muts:1,sjaal:1}),350,230,310),'spring')+vlokken(18)},
+  {nl:'Pip maakt een bal. Een kleine bal.',ru:'Пип лепит шар. Маленький шар.',sfx:'rol',s:()=>sneeuwDecor()+zet(dingSVG('dennen'),70,190,220)+zet(pipSVG({muts:1,sjaal:1}),300,290,240)+tikplek(`<g class="rol"><circle cx="640" cy="475" r="52" fill="#fff"/><path d="M604 500a52 52 0 0 0 80 4M612 452q18-18 40-14" stroke="#BFD9EE" stroke-width="7" fill="none" stroke-linecap="round"/></g>`,'rolt')+vlokken(14)},
+  {nl:'Beer maakt een bal. Een grote bal!',ru:'Мишка лепит шар. Большой шар!',sfx:'rol',s:()=>sneeuwDecor()+zet(brunoSVG({sjaal:1}),150,190,310,350)+tikplek(`<g class="rol"><circle cx="660" cy="410" r="126" fill="#fff"/><path d="M572 470a126 126 0 0 0 190 10M590 350q40-50 100-44" stroke="#BFD9EE" stroke-width="10" fill="none" stroke-linecap="round"/></g>`,'rolt')+vlokken(14)},
+  {nl:'Een sneeuwpop! Waar is zijn neus?',ru:'Снеговик! Где его нос?',sfx:'chime',s:()=>sneeuwDecor()+tikplek(zet(dingSVG('sneeuwpop'),350,90,440),'neus')+zet(pipSVG({muts:1,sjaal:1}),130,330,210)+zet(milaSVG({muts:1}),740,350,180)+vlokken(14)},
+  {nl:'Nu lekker naar binnen. Warme melk voor iedereen!',ru:'А теперь домой. Тёплое молоко для всех!',sfx:'hap',s:()=>kamer('#F2B88A','#B9764A')+zet(brunoSVG({sjaal:1}),370,180,270,300)+zet(pipSVG({blij:1}),140,300,200)+zet(milaSVG(),650,310,190)+`<rect x="110" y="478" width="780" height="34" rx="14" fill="#8A5636"/><path d="M170 510v90M830 510v90" stroke="#8A5636" stroke-width="26"/>`+[240,505,745].map((x,i)=>tikplek(`<path class="damp" d="M${x-8} 408q-10-14 0-26t0-26M${x+12} 408q-10-14 0-26t0-26" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" style="animation-delay:${-i*.5}s"/><path d="M${x-34} 420h68l-6 60h-56z" fill="${['#3B82E0','#E5484D','#2FB6A8'][i]}"/><path d="M${x+32} 432q26 0 20 22-4 12-24 12" stroke="${['#3B82E0','#E5484D','#2FB6A8'][i]}" stroke-width="9" fill="none"/><ellipse cx="${x}" cy="421" rx="34" ry="8" fill="#fff"/>`,'spring',x-50,350,110,140)).join('')}]},
+ {id:'slaap',kleur:'orange',nl:'Welterusten, Pip',ru:'Спокойной ночи, Пип',kaft:()=>zet(dingSVG('maan'),14,8,72),blz:[
+  {nl:'De zon gaat slapen. De maan wordt wakker.',ru:'Солнышко ложится спать. Луна просыпается.',sfx:'ting',s:()=>lucht('#3E4A8F','#F2A08A')+sterren(16)+zet(dingSVG('zon'),90,330,210,0,'zakt')+heuvels('#3C7A66','#2F6A5A')+tikplek(zet(dingSVG('maan'),660,60,200,0,'stijgt'),'wieg')+zet(pipSVG(),400,330,210)},
+  {nl:'Pip is niet moe. Echt niet!',ru:'Пип не хочет спать. Совсем не хочет!',sfx:'boing',s:()=>kamer('#6C78C4','#5A4A7A',1)+bedje(130,330,420,'#FF8FB4','')+tikplek(zet(pipSVG({blij:1}),240,170,240,0,'hop'),'spring')},
+  {nl:'Muis slaapt al. Ssst!',ru:'Мышка уже спит. Тсс!',sfx:'zacht',s:()=>kamer('#6C78C4','#5A4A7A',1)+tikplek(bedje(120,330,460,'#2FB6A8',zet(milaSVG({slaap:1}),20,-34,120)),'wieg')+zet(pipSVG({klas:'luistert'}),680,350,210)},
+  {nl:'Beer slaapt ook. Beer snurkt!',ru:'Мишка тоже спит. Мишка храпит!',sfx:'snurk',s:()=>kamer('#6C78C4','#5A4A7A',1)+tikplek(bedje(70,310,600,'#3FA66B',zet(brunoSVG({slaap:1}),14,-52,128,144))+`<g class="zzz" fill="#fff" font-weight="900" font-family="sans-serif"><text x="330" y="230" font-size="50">Z</text><text x="390" y="180" font-size="70">Z</text><text x="470" y="120" font-size="92">Z</text></g>`,'snurkt')+zet(pipSVG(),740,370,190)},
+  {nl:'Pip gaapt. Zijn oogjes vallen dicht.',ru:'Пип зевает. Глазки закрываются.',sfx:'gaap',s:()=>kamer('#59649F','#4B3E68',1)+bedje(120,340,380,'#FF8FB4','')+tikplek(zet(pipSVG({slaap:1,klas:'gaapt'}),500,240,290),'wieg')},
+  {nl:'Welterusten, Pip. Welterusten, {name}.',ru:'Спокойной ночи, Пип. Спокойной ночи, {name}.',sfx:'zacht',s:()=>kamer('#454F86','#3E3459',1)+tikplek(bedje(170,320,560,'#FF8FB4',zet(pipSVG({slaap:1}),20,-36,124)),'wieg')+`<rect width="${W}" height="${H}" fill="#141A40" opacity=".22" pointer-events="none"/>`+sterren(0)}]}
+];
+function appelDecor(){ return lucht('#8AD0FF','#E8F8FF')+wolk(90,90,1.2)+wolk(790,120,1)+heuvels('#84DB95','#66CC80')+`<path d="M790 540q-14-190 16-330h60q24 150 14 330z" fill="#8A5A38"/><path d="M830 280q-120-40-240-120" stroke="#8A5A38" stroke-width="22" fill="none" stroke-linecap="round"/><g fill="#4BB462"><circle cx="840" cy="110" r="130"/><circle cx="710" cy="90" r="90"/><circle cx="960" cy="150" r="110"/></g><g fill="#5FCB78"><circle cx="800" cy="70" r="90"/><circle cx="620" cy="110" r="52"/><circle cx="910" cy="80" r="80"/></g>`; }
+function sneeuwDecor(){ return lucht('#8FB9E6','#E6F2FC')+wolk(120,100,1.5)+wolk(640,80,1.2)+heuvels('#fff','#EAF4FD'); }
+VERHALEN.forEach(v=>{ P['vt_'+v.id]={nl:v.nl,ru:v.ru}; v.blz.forEach((b,i)=>{ P['v_'+v.id+'_'+(i+1)]={nl:b.nl,ru:b.ru,tip:'Rustig voorlezen, met gevoel'}; }); });
+const verhaalKeys=v=>['vt_'+v.id,...v.blz.map((b,i)=>'v_'+v.id+'_'+(i+1))];
+
+function verhalenKast(){
+  const g=state.gid; stage.innerHTML=''; state.prompt=['t_story'];
+  const k=document.createElement('div'); k.className='kast'; const gelezen=store.get('gelezen',{});
+  VERHALEN.forEach(v=>{ const b=document.createElement('button'); b.type='button'; b.className='boekje '+v.kleur; b.innerHTML=`<svg viewBox="0 0 100 100" class="kaft">${v.kaft()}</svg><span></span>${gelezen[v.id]?'<i>★</i>':''}`;
+    b.querySelector('span').textContent=txt('vt_'+v.id,S.lang); b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!alive(g)) return; ensureAC(); SFX.swish(); verhaal(v); }); k.appendChild(b); });
+  stage.appendChild(k); later(sayPrompt,250);
+}
+function verhaal(v){
+  const g=state.gid; stage.innerHTML=''; let i=-1, bezig=0;
+  const w=document.createElement('div'); w.className='verhaal';
+  w.innerHTML=`<div class="lijst"><div class="toneel"></div></div><div class="vh-tekst"></div><div class="vh-balk"><button type="button" class="vh-nav vorige" aria-label="Vorige">‹</button><div class="stippen">${v.blz.map(()=>'<i></i>').join('')}</div><button type="button" class="vh-nav volgende" aria-label="Volgende">›</button></div>`;
+  const toneel=w.querySelector('.toneel'), tekst=w.querySelector('.vh-tekst'), next=w.querySelector('.volgende');
+  const toon=d=>{ if(!alive(g)) return; const n=i+d; if(n<0){ verhalenKast(); return; } if(n>=v.blz.length){ einde(); return; }
+    i=n; const nr=++bezig, b=v.blz[i], oud=[...toneel.querySelectorAll('svg.vel')];
+    const t=document.createElement('div'); t.innerHTML=`<svg class="vel ${d<0?'van-links':'van-rechts'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${b.s()}</svg>`; const vel=t.firstChild;
+    oud.forEach((x,j)=>{ if(j<oud.length-1) x.remove(); else { x.classList.add('weg'); setTimeout(()=>x.remove(),420); } });
+    toneel.appendChild(vel); tekst.textContent=txt('v_'+v.id+'_'+(i+1),S.lang); next.classList.remove('klop');
+    w.querySelectorAll('.stippen i').forEach((s,j)=>s.classList.toggle('aan',j<=i));
+    w.querySelector('.vorige').style.visibility = 'visible'; state.prompt=['v_'+v.id+'_'+(i+1)];
+    vel.addEventListener('pointerdown',e=>{ e.preventDefault(); const el=e.target.closest('.tik'); if(!el||!alive(g)) return; ensureAC(); el.classList.remove('raak'); void el.getBoundingClientRect(); el.classList.add('raak','gedaan'); (VSFX[b.sfx]||SFX.pop)(); setTimeout(()=>el.classList.remove('raak'),1300); });
+    if(d) SFX.swish();
+    later(async()=>{ if(nr!==bezig) return; await say(state.prompt); if(!alive(g)||nr!==bezig) return; next.classList.add('klop'); vel.querySelectorAll('.tik:not(.gedaan)').forEach(x=>x.classList.add('lok')); },420);
+  };
+  const einde=()=>{ bezig++; const ge=store.get('gelezen',{}); ge[v.id]=(ge[v.id]||0)+1; store.set('gelezen',ge); addStar(next); w.remove();
+    const e=document.createElement('div'); e.className='vh-einde'; e.innerHTML=`<div class="pip-slot big">${pipSVG({blij:1})}</div><div class="rij"><button type="button" class="round-btn groot nog" aria-label="Nog een keer">↻</button><button type="button" class="round-btn groot kiezen" aria-label="Ander boek">${ICON.book.replace(/#fff"/,'#3FA7FF"')}</button></div>`;
+    stage.appendChild(e); const p=e.querySelector('.pip'); p.classList.add('cheer'); SFX.tada(); state.prompt=['v_einde']; later(sayPrompt,300);
+    e.querySelector('.nog').addEventListener('click',()=>{ if(alive(g)) verhaal(v); }); e.querySelector('.kiezen').addEventListener('click',()=>{ if(alive(g)) verhalenKast(); }); };
+  next.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); toon(1); }); w.querySelector('.vorige').addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); toon(-1); });
+  stage.appendChild(w); later(()=>say(['vt_'+v.id]).then(()=>{ if(alive(g) && i<0) toon(1); }),100); toneel.innerHTML=`<svg class="vel" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${v.blz[0].s()}</svg>`; tekst.textContent=txt('vt_'+v.id,S.lang);
+}
+function ruis(start,dur,freq,vol,naar){ if(!ac) return; const n=Math.floor(ac.sampleRate*dur), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  const s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(), t=ac.currentTime+start; s.buffer=b; f.type='bandpass'; f.frequency.setValueAtTime(freq,t); if(naar) f.frequency.exponentialRampToValueAtTime(naar,t+dur); f.Q.value=1.1;
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+dur); s.connect(f).connect(g).connect(ac.destination); s.start(t); }
+const VSFX={
+  tik(){ [0,.18,.36].forEach((t,i)=>tone(1500-i*150,t,.06,'sine',.14,700)); }, spat(){ ruis(0,.18,1800,.3,700); ruis(.14,.16,2200,.2,900); }, plop(){ tone(300,0,.14,'sine',.25,900); },
+  plons(){ ruis(0,.5,900,.6,300); tone(200,0,.2,'sine',.25,70); ruis(.22,.35,2200,.2,900); }, chime(){ SFX.chime(); }, boing(){ tone(180,0,.32,'sine',.22,620); }, ting(){ tone(1568,0,.7,'sine',.12); tone(2093,.12,.8,'sine',.08); },
+  toonladder(){ [523,587,659,698,784,880,988,1047].forEach((f,i)=>tone(f,i*.09,.3,'triangle',.12)); }, stap(){ [0,.3].forEach(t=>{ tone(90,t,.2,'sine',.4,50); ruis(t,.1,200,.3); }); },
+  hap(){ ruis(0,.09,2600,.5,900); ruis(.16,.08,2200,.4,800); ruis(.3,.07,2000,.3,800); }, rol(){ ruis(0,.6,500,.3,260); }, zacht(){ tone(523,0,.6,'sine',.09); tone(392,.3,.9,'sine',.08); },
+  snurk(){ ruis(0,.7,170,.9,110); tone(700,.85,.4,'sine',.05,1100); }, gaap(){ tone(420,0,.45,'sine',.1,620); tone(600,.45,.7,'sine',.08,260); }
+};
+
+/* =========================================================
+   Verstoppertje in het getekende huis
+   ========================================================= */
+/* Plek: x,y is het midden onderaan. Achter en voor zijn twee lagen; de verstopte zit ertussen. */
+const PLEK=[
+  {id:'bed',   prep:'onder', zone:'boven',  x:205,y:318,b:210,s:0.58,hid:[0, 0],piept:[104, 0],uit:[0, 0],achter:'<rect x="-94" y="-56" width="188" height="56" fill="#7E8DB8"/>',voor:'<rect x="-108" y="-112" width="18" height="112" rx="8" fill="#A56B3F"/><rect x="92" y="-82" width="16" height="82" rx="8" fill="#A56B3F"/><rect x="-96" y="-100" width="62" height="34" rx="15" fill="#fff"/><path d="M-60-88q70-24 156 6v32H-60z" fill="#FF8FB4"/><path d="M-60-88q70-24 156 6v9Q26-92-60-76z" fill="#fff" opacity=".6"/><path class="kleed" d="M-98-54h196v40q-10 9-20 0t-20 0-20 0-20 0-20 0-20 0-20 0-20 0-20 0-16 0z" fill="#FFC9DB"/>'},
+  {id:'closet',prep:'in',    zone:'boven',  x:385,y:318,b:120,s:1.25,hid:[0, -8],piept:[0, -8],uit:[0, -8],achter:'<rect x="-62" y="-178" width="124" height="172" rx="8" fill="#5E3E27"/><path d="M-52-140h104" stroke="#C99A6B" stroke-width="5"/><path d="M-40-138l-8 50h22zM34-138l-9 56h24z" fill="#3FA7FF"/>',voor:'<path d="M-68-184q68-22 136 0v10H-68z" fill="#C98952"/><rect x="-62" y="-8" width="124" height="10" fill="#C98952"/><g class="deur l"><rect x="-62" y="-178" width="62" height="172" rx="6" fill="#D99A5E"/><rect x="-53" y="-166" width="44" height="66" rx="6" fill="#C98952"/><circle cx="-9" cy="-88" r="5" fill="#FFE9A8"/></g><g class="deur r"><rect x="0" y="-178" width="62" height="172" rx="6" fill="#D99A5E"/><rect x="9" y="-166" width="44" height="66" rx="6" fill="#C98952"/><circle cx="9" cy="-88" r="5" fill="#FFE9A8"/></g>'},
+  {id:'bath',  prep:'in',    zone:'boven',  x:605,y:318,b:200,s:1.0,hid:[0, 0],piept:[0, -40],uit:[0, -70],achter:'<path d="M96-60v-92q0-20-22-20t-22 18" stroke="#B9C6D6" stroke-width="9" fill="none"/>',voor:'<path d="M-104-78h208q-4 66-48 66H-56q-44 0-48-66z" fill="#fff"/><path d="M-104-78h208l-2 14h-204z" fill="#D6E4F0"/><circle cx="-52" cy="-6" r="9" fill="#FFC93C"/><circle cx="52" cy="-6" r="9" fill="#FFC93C"/><g class="schuim" fill="#E9F7FF"><circle cx="-76" cy="-84" r="18"/><circle cx="-48" cy="-92" r="22"/><circle cx="-14" cy="-86" r="19"/><circle cx="20" cy="-93" r="22"/><circle cx="52" cy="-86" r="18"/><circle cx="78" cy="-82" r="15"/></g>'},
+  {id:'couch', prep:'achter',zone:'beneden',x:205,y:578,b:220,s:1.05,hid:[0, 0],piept:[0, -46],uit:[0, -68],achter:'',voor:'<rect x="-100" y="-118" width="200" height="86" rx="26" fill="#3B9BE8"/><path d="M0-112v70" stroke="#2C80C4" stroke-width="5"/><rect x="-104" y="-58" width="208" height="42" rx="16" fill="#55B0F5"/><rect x="-122" y="-84" width="38" height="72" rx="18" fill="#2C80C4"/><rect x="84" y="-84" width="38" height="72" rx="18" fill="#2C80C4"/><path d="M-90-14v14M90-14v14" stroke="#6B4B3A" stroke-width="12"/><rect x="-66" y="-100" width="44" height="40" rx="9" fill="#FFD028" transform="rotate(-10 -44 -80)"/>'},
+  {id:'table', prep:'onder', zone:'beneden',x:440,y:578,b:190,s:0.88,hid:[0, 0],piept:[98, 0],uit:[0, 0],achter:'<path d="M-76-90V0M76-90V0" stroke="#8A5636" stroke-width="13"/>',voor:'<g class="kleed"><path d="M-100-104h200l-8 88q-12 9-23 0t-23 0-23 0-23 0-23 0-23 0-23 0-23 0z" fill="#E5484D"/><g fill="#fff" opacity=".7"><circle cx="-58" cy="-64" r="8"/><circle cx="-14" cy="-44" r="8"/><circle cx="34" cy="-66" r="8"/><circle cx="66" cy="-38" r="8"/></g></g><rect x="-108" y="-114" width="216" height="15" rx="7" fill="#B5763C"/><path d="M-20-116q-4-26 8-34M-6-116q0-26 10-40" stroke="#3FA35C" stroke-width="5" fill="none"/><circle cx="-10" cy="-152" r="10" fill="#FF8FB4"/><circle cx="8" cy="-160" r="10" fill="#FFD028"/><path d="M-26-138h40l-5 26h-30z" fill="#A9DCFF"/>'},
+  {id:'box',   prep:'in',    zone:'beneden',x:655,y:578,b:130,s:0.92,hid:[0, 4],piept:[0, -36],uit:[0, -62],achter:'<path d="M-62-88h124l-10-18H-52z" fill="#A8733A"/>',voor:'<rect x="-64" y="-92" width="128" height="92" rx="5" fill="#DDA25E"/><rect x="-14" y="-92" width="28" height="92" fill="#C98D49"/><g class="klep l"><path d="M-64-92l-28 26 8 8 24-22z" fill="#EBB877"/></g><g class="klep r"><path d="M64-92l28 26-8 8-24-22z" fill="#EBB877"/></g><path d="M34-34l10-14 10 14M44-46v28" stroke="#8A5F2E" stroke-width="5" fill="none"/>'},
+  {id:'tree',  prep:'achter',zone:'tuin',   x:930,y:578,b:200,s:0.95,hid:[30, 0],piept:[52, 0],uit:[74, 0],achter:'',voor:'<path d="M-30 0q10-70-2-150h64q-12 80-2 150z" fill="#8A5A38"/><circle cx="0" cy="-78" r="11" fill="#5E3E27"/><g class="kruin"><circle cx="-66" cy="-180" r="62" fill="#4BB462"/><circle cx="66" cy="-180" r="62" fill="#4BB462"/><circle cx="0" cy="-236" r="74" fill="#5FCB78"/><circle cx="0" cy="-168" r="58" fill="#5FCB78"/><g fill="#E5383F"><circle cx="-62" cy="-190" r="11"/><circle cx="24" cy="-232" r="11"/><circle cx="72" cy="-164" r="11"/><circle cx="-10" cy="-168" r="11"/></g></g>'},
+  {id:'bucket',prep:'in',    zone:'tuin',   x:1085,y:590,b:120,s:0.82,hid:[0, -4],piept:[0, -36],uit:[0, -60],achter:'<ellipse cx="0" cy="-92" rx="56" ry="14" fill="#1E5FA8"/>',voor:'<path d="M-56-92q56 26 112 0L42 0q-42 14-84 0z" fill="#3FA7FF"/><path d="M-56-92q56 26 112 0v10q-56 26-112 0z" fill="#8FCBFF"/><path class="hengsel" d="M-54-88q-14 66 54 66t54-66" stroke="#DDE6F2" stroke-width="7" fill="none"/>'},
+  {id:'bush',  prep:'achter',zone:'tuin',   x:1245,y:585,b:200,s:1.05,hid:[0, 0],piept:[0, -64],uit:[0, -86],achter:'',voor:'<g class="kruin"><circle cx="-54" cy="-56" r="46" fill="#3FA35C"/><circle cx="54" cy="-56" r="46" fill="#3FA35C"/><circle cx="0" cy="-84" r="56" fill="#4BB462"/><rect x="-100" y="-62" width="200" height="62" rx="28" fill="#3FA35C"/><g fill="#FF8FB4"><circle cx="-46" cy="-72" r="9"/><circle cx="22" cy="-98" r="9"/><circle cx="54" cy="-52" r="9"/><circle cx="-10" cy="-40" r="9"/></g></g>'}
+];
+const ZONES={boven:[62,86,700,262],beneden:[62,342,700,262],tuin:[790,250,560,360],huis:[30,-40,770,660],alles:[-20,-60,1400,690]};
+function huisSVG(){
+  const raam=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-6" y="-6" width="82" height="82" rx="10" fill="#fff"/><rect width="70" height="70" rx="6" fill="#A9DCFF"/><path d="M0 50q20-22 36-6t34-10v36H0z" fill="#7EDB8F"/><path d="M35 0v70M0 35h70" stroke="#fff" stroke-width="5"/></g>`;
+  return `<svg class="huis" viewBox="${ZONES.alles.join(' ')}" preserveAspectRatio="xMidYMid meet">
+  <rect x="-900" y="575" width="3200" height="900" fill="#6FCF85"/><ellipse cx="1080" cy="600" rx="330" ry="34" fill="#5FC278"/>
+  <g class="schoorsteen"><rect x="590" y="-34" width="54" height="90" fill="#C9674B"/><rect x="582" y="-42" width="70" height="16" rx="5" fill="#A94F37"/><g class="rook" fill="#fff" opacity=".85"><circle cx="617" cy="-54" r="14"/><circle cx="617" cy="-54" r="18"/><circle cx="617" cy="-54" r="16"/></g></g>
+  <path d="M412-50L20 92h784z" fill="#D9573F"/><path d="M412-50L20 92h40L412-34 764 92h40z" fill="#B94530"/><circle cx="412" cy="38" r="27" fill="#fff"/><circle cx="412" cy="38" r="19" fill="#FFE48A"/><path d="M412 19v38M393 38h38" stroke="#fff" stroke-width="5"/>
+  <rect x="50" y="84" width="724" height="506" rx="10" fill="#F7E3C4"/>
+  <rect x="66" y="98" width="414" height="228" fill="#C9D8F7"/><g fill="#fff" opacity=".55">${Array.from({length:14},(_,i)=>`<path transform="translate(${90+(i%7)*58} ${120+Math.floor(i/7)*70+(i%2)*22})" d="M0-7l2 5 5 0-4 3 2 6-5-4-5 4 2-6-4-3 5 0z"/>`).join('')}</g>
+  <rect x="490" y="98" width="268" height="228" fill="#BFEDE6"/><path d="M490 138h268M490 178h268M490 218h268M490 258h268M530 98v200M570 98v200M610 98v200M650 98v200M690 98v200M730 98v200" stroke="#fff" stroke-width="2.5" opacity=".7"/>
+  <rect x="66" y="296" width="414" height="30" fill="#D8A36C"/><rect x="490" y="296" width="268" height="30" fill="#8FCFC6"/>
+  <rect x="66" y="340" width="692" height="236" fill="#FFE1A8"/><g stroke="#FFD285" stroke-width="12">${Array.from({length:17},(_,i)=>`<path d="M${86+i*41} 340v206"/>`).join('')}</g><rect x="66" y="546" width="692" height="36" fill="#C98952"/>
+  ${raam(240,116)}${raam(130,372)}
+  <g transform="translate(560 128)"><rect width="70" height="54" rx="27" fill="#fff"/><rect x="6" y="6" width="58" height="42" rx="21" fill="#E3F4FF"/></g>
+  <g transform="translate(330 384)"><rect width="66" height="52" rx="5" fill="#A56B3F"/><rect x="7" y="7" width="52" height="38" fill="#BDE6FF"/><circle cx="33" cy="28" r="12" fill="#FFC636"/><circle cx="29" cy="26" r="1.8" fill="#2B2B40"/><circle cx="37" cy="26" r="1.8" fill="#2B2B40"/><path d="M30 31h6l-3 4z" fill="#FF8A2A"/></g>
+  <g class="lamp"><path d="M440 340v28" stroke="#6B4B3A" stroke-width="4"/><path d="M414 392q26-46 52 0z" fill="#FF8A2A"/><ellipse class="licht" cx="440" cy="396" rx="60" ry="14" fill="#FFF3B0" opacity=".8"/></g>
+  <g class="klok" transform="translate(560 412)"><circle r="27" fill="#fff" stroke="#A56B3F" stroke-width="6"/><path class="wijzer" d="M0 0V-17" stroke="#2B2B40" stroke-width="4" stroke-linecap="round"/><path d="M0 0h11" stroke="#2B2B40" stroke-width="4" stroke-linecap="round"/></g>
+  <ellipse cx="320" cy="566" rx="150" ry="12" fill="#7FC7E8" opacity=".8"/><ellipse cx="300" cy="314" rx="90" ry="9" fill="#FF8FB4" opacity=".6"/>
+  <g fill="#fff">${[800,832,864].map(x=>`<path d="M${x} 584v-62l9-11 9 11v62z"/>`).join('')}<rect x="794" y="540" width="100" height="9"/></g>
+  ${zet(dingSVG('bloem'),990,520,60,0,'wuif')}${zet(dingSVG('bloem'),1145,530,52,0,'wuif')}${zet(dingSVG('bloem'),1325,526,56,0,'wuif')}
+  <g class="plekken">${PLEK.map(p=>`<g class="spot" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><g class="schud"><g class="achter">${p.achter}</g><g class="tussen"></g><g class="voor">${p.voor}</g></g><rect class="raakvlak" x="${-p.b/2}" y="${p.id==='tree'?-300:-190}" width="${p.b}" height="${p.id==='tree'?300:200}" fill="#000" opacity="0"/></g>`).join('')}</g>
+  <g class="speler"></g></svg>`;
+}
+/* Pip of haar eigen figuur, als losse tekening van 100 bij 100 met de voeten op 0,0 */
+function heldSVG(){ return `<g class="held-in">${figAan() ? `<image href="${photoURL(state.heldFig||(state.heldFig=pick(FIGS)))}" x="-50" y="-100" width="100" height="100" preserveAspectRatio="xMidYMax meet"/>` : zet(pipSVG(),-50,-98,100)}</g>`; }
+function camera(svg,naar,ms){ const van=svg.getAttribute('viewBox').split(' ').map(Number), t0=performance.now(), g=state.gid, ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  return new Promise(res=>{ const stap=()=>{ if(!alive(g)||!svg.isConnected) return; const f=Math.min(1,(performance.now()-t0)/ms), e=ease(f); svg.setAttribute('viewBox',van.map((v,i)=>(v+(naar[i]-v)*e).toFixed(1)).join(' ')); if(f<1) requestAnimationFrame(stap); else res(); }; stap(); }); }
+const PREPS=['in','onder','achter'];
+function hideStart(){
+  stage.innerHTML=''; state.heldFig=null; const d=document.createElement('div'); d.className='huis-wrap'; d.innerHTML=huisSVG(); stage.appendChild(d);
+  const svg=d.firstChild, zone = S.level>=4 ? pick(['huis','tuin','huis']) : pick(['boven','beneden','tuin'].filter(z=>z!==state.laatsteZone)); state.laatsteZone=zone;
+  const plekken=PLEK.filter(p=>zone==='huis'?p.zone!=='tuin':p.zone===zone), el={}; plekken.forEach(p=>{ el[p.id]=svg.querySelector(`.spot[data-id=${p.id}]`); el[p.id].classList.add('aan'); });
+  const speler=svg.querySelector('.speler'); speler.innerHTML=heldSVG(); speler.setAttribute('transform','translate(770 590) scale(1.5)');
+  return {svg,zone,plekken,el,speler};
+}
+const hik=(e,k,ms)=>{ e.classList.remove(k); void e.getBoundingClientRect(); e.classList.add(k); if(ms) setTimeout(()=>e.classList.remove(k),ms); };
+/* Zet de held op zijn plek tussen de achter- en voorlaag */
+function verstop(p,el,speler,stand){
+  const zetNaar=k=>{ const q=p[k]; speler.style.transform=`translate(${q[0]}px,${q[1]}px) scale(${p.s})`; };
+  if(speler.parentNode!==el.querySelector('.tussen')){ speler.removeAttribute('transform'); el.querySelector('.tussen').appendChild(speler); speler.setAttribute('class','speler weg'); zetNaar('hid'); void speler.getBoundingClientRect(); }
+  speler.setAttribute('class','speler '+stand); if(stand==='piept'){ el.classList.add('kier'); zetNaar('piept'); } if(stand==='gevonden'||stand==='erin'){ el.classList.remove('kier'); el.classList.add('open'); zetNaar('uit'); }
+}
+function zoekRonde(next){
+  const g=state.gid, {svg,zone,plekken,el,speler}=hideStart(), doel=pick(plekken), doelEl=el[doel.id]; let klaar=false, kan=false, fout=0;
+  speler.classList.add('zwaait'); state.prompt=['h_where'];
+  const dicht=document.createElement('div'); dicht.className='ogen-dicht'; dicht.innerHTML=`<div class="handen">${pipSVG({slaap:1})}</div><div class="tel">1</div>`;
+  later(()=>{ stage.appendChild(dicht); const tel=dicht.querySelector('.tel'); [2,3].forEach((n,i)=>later(()=>{ tel.textContent=n; hik(tel,'pop'); SFX.blip(n*3); },750*(i+1))); SFX.blip(2);
+    Promise.all([say(['h_count']),new Promise(r=>setTimeout(r,2350))]).then(()=>{ if(!alive(g)) return; { verstop(doel,doelEl,speler,S.level<=2?'piept':'weg'); dicht.classList.add('open'); later(()=>dicht.remove(),350);
+      camera(svg,ZONES[zone],1300).then(()=>{ kan=true; sayPrompt(); if(S.level<=3) later(()=>{ if(!klaar) hik(doelEl,'wiebel',1600); },1700); }); } }); },900);
+  svg.addEventListener('pointerdown',e=>{ e.preventDefault(); const s=e.target.closest('.spot.aan'); if(!s||klaar||!kan||!alive(g)) return; ensureAC();
+    if(s===doelEl){ klaar=true; verstop(doel,s,speler,'gevonden'); SFX.chime(); burst(s); addStar(s);
+      const fig=figAan()&&figKans(); say(['h_found','h_'+doel.id,...(fig?['fig_snd']:[]),pick(PRAISE)]).then(()=>later(next,900)); }
+    else{ fout++; SFX.boing(); hik(s,'leeg',900); say(['h_not']).then(()=>{ if(alive(g)&&!klaar&&fout>=2) hik(doelEl,'wiebel',1600); }); } });
+}
+function verstopRonde(next){
+  const g=state.gid, {svg,zone,plekken,el,speler}=hideStart(), doel=weightedPick(plekken.map(p=>Object.assign({key:'hp_'+p.id},p)),null), doelEl=el[doel.id]; let klaar=false, fout=0, pak=null;
+  const z=ZONES[zone], thuis={x:z[0]+z[2]*(zone==='tuin'?.36:.5), y:zone==='huis'?z[1]+z[3]*.52:z[1]+z[3]*(zone==='tuin'?.5:.62)}, maat=zone==='huis'?1.25:1.05, prompt=['hp_'+doel.id];
+  const plaats=(x,y,s)=>speler.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);
+  later(()=>camera(svg,z,1200).then(()=>{ plaats(thuis.x,thuis.y,maat); speler.classList.add('los'); state.prompt=prompt; sayPrompt(); }),350); state.prompt=prompt;
+  const punt=e=>{ const m=svg.getScreenCTM().inverse(); return {x:e.clientX*m.a+e.clientY*m.c+m.e, y:e.clientX*m.b+e.clientY*m.d+m.f}; };
+  const kies=p=>{ if(klaar) return; const e=el[p.id];
+    if(p.id===doel.id){ klaar=true; stat('hp_'+doel.id,fout===0); verstop(p,e,speler,'erin'); hik(e,'wiebel',1600); SFX.chime(); burst(e); addStar(e); say(['h_'+doel.id,pick(PRAISE)]).then(()=>later(next,900)); }
+    else{ fout++; SFX.boing(); hik(e,'leeg',900); plaats(thuis.x,thuis.y,maat); say(['retry',...prompt]).then(()=>{ if(alive(g)&&!klaar&&fout>=2) hik(doelEl,'wiebel',1600); }); } };
+  svg.addEventListener('pointerdown',e=>{ e.preventDefault(); if(klaar||!speler.classList.contains('los')||!alive(g)) return; ensureAC(); const a=punt(e), t=speler.getAttribute('transform').match(/-?[\d.]+/g).map(Number);
+    if(Math.abs(a.x-t[0])<75*maat && a.y<t[1]+30 && a.y>t[1]-130*maat){ pak={dx:t[0]-a.x,dy:t[1]-a.y}; speler.classList.add('pak'); try{ svg.setPointerCapture(e.pointerId); }catch(_){} SFX.pop(); }
+    else{ const s=e.target.closest('.spot.aan'); if(s) kies(plekken.find(p=>p.id===s.dataset.id)); } });
+  svg.addEventListener('pointermove',e=>{ if(!pak) return; const a=punt(e); plaats(a.x+pak.dx,a.y+pak.dy,maat*1.08);
+    const d=dichtst(a); plekken.forEach(p=>el[p.id].classList.toggle('warm',!!d&&d.id===p.id)); });
+  const dichtst=a=>{ let b=null,bd=1e9; plekken.forEach(p=>{ const d=Math.hypot((a.x-p.x),(a.y-(p.y-70))*.9); if(d<bd){bd=d;b=p;} }); return bd<115?b:null; };
+  const los=e=>{ if(!pak) return; pak=null; speler.classList.remove('pak'); plekken.forEach(p=>el[p.id].classList.remove('warm')); const d=e.type==='pointerup'?dichtst(punt(e)):null; if(d) kies(d); else plaats(thuis.x,thuis.y,maat); };
+  svg.addEventListener('pointerup',los); svg.addEventListener('pointercancel',los);
+}
+
+/* =========================================================
+   Plakboek: sterren worden stickers. Vrij plakken op vier decors.
+   ========================================================= */
+const STICKERS=[...Object.keys(DIER).map(k=>({id:k,svg:()=>dierSVG(k),zeg:k})),{id:'pip',svg:()=>pipSVG()},{id:'zon',svg:()=>dingSVG('zon')},{id:'bloem',svg:()=>dingSVG('bloem')},{id:'boom',svg:()=>dingSVG('boom')},
+  {id:'s_heart',svg:()=>shapeSVG('s_heart','#FF4B55','#C9303A'),zeg:'s_heart'},{id:'appel',svg:()=>dingSVG('appel')},{id:'mila',svg:()=>milaSVG()},{id:'vlinder',svg:()=>dingSVG('vlinder')},{id:'s_star',svg:()=>shapeSVG('s_star','#FFD028','#D9A700'),zeg:'s_star'},{id:'boot',svg:()=>dingSVG('boot')},
+  {id:'bruno',svg:()=>brunoSVG()},{id:'paraplu',svg:()=>dingSVG('paraplu')},{id:'maan',svg:()=>dingSVG('maan')},{id:'taart',svg:()=>dingSVG('taart')},{id:'sneeuwpop',svg:()=>dingSVG('sneeuwpop')},{id:'dennen',svg:()=>dingSVG('dennen')}];
+const PLAKDECOR=[()=>lucht('#8AD0FF','#E8F8FF')+wolk(120,100,1.4)+wolk(650,80,1.1)+heuvels('#84DB95','#66CC80'),()=>sneeuwDecor(),()=>lucht('#58B7E8','#BDE9F7')+`<path d="M0 300q125-40 250 0t250 0 250 0 250 0v300H0z" fill="#2F8FD0"/><path d="M0 350q125-40 250 0t250 0 250 0 250 0v250H0z" fill="#46A6E2"/><path d="M0 520q300-60 1000 10v70H0z" fill="#F7DFA5"/>`,()=>lucht('#1E2759','#4A5AA8')+sterren(26)+heuvels('#2F6A5A','#27594C')];
+const stickersVrij=()=>Math.min(STICKERS.length,8+Math.floor(STARS/8));
+function plakGame(){
+  const g=state.gid; stage.innerHTML=''; let blad=store.get('plakBlad',0)%PLAKDECOR.length, pak=null; const alles=store.get('plak',{});
+  const w=document.createElement('div'); w.className='plak'; w.innerHTML=`<div class="plak-vel"></div><div class="plak-kant"><button type="button" class="round-btn bladwissel" aria-label="Ander blad">🖼️</button><button type="button" class="round-btn plakweg" aria-label="Leegmaken">${ICON.trash}</button></div><div class="plak-la"></div>`; stage.appendChild(w);
+  const vel=w.querySelector('.plak-vel'), la=w.querySelector('.plak-la'), bak=w.querySelector('.plakweg');
+  const bewaar=()=>{ alles[blad]=[...vel.querySelectorAll('.stk')].map(e=>({i:e.dataset.i,x:+e.dataset.x,y:+e.dataset.y,s:+e.dataset.s||1})).slice(-60); store.set('plak',alles); };
+  const zetStk=(o,nieuw)=>{ const st=STICKERS.find(s=>s.id===o.i); if(!st) return; const e=document.createElement('div'); e.className='stk'+(nieuw?' plop':''); e.dataset.i=o.i; e.dataset.x=o.x; e.dataset.y=o.y; e.dataset.s=o.s||1; e.style.left=o.x*100+'%'; e.style.top=o.y*100+'%'; e.style.setProperty('--ss',o.s||1); e.innerHTML=st.svg(); vel.appendChild(e); return e; };
+  const toon=()=>{ vel.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" class="plak-bg">${PLAKDECOR[blad]()}</svg>`; (alles[blad]||[]).forEach(o=>zetStk(o)); };
+  const vrij=stickersVrij(), gezien=store.get('stickersGezien',8);
+  STICKERS.slice(0,vrij+1).forEach((s,i)=>{ const b=document.createElement('div'); if(i<vrij){ b.className='la-stk'+(i>=gezien?' nieuw':''); b.dataset.i=s.id; b.innerHTML=s.svg(); } else { b.className='la-stk dicht'; b.innerHTML=`<svg viewBox="0 0 100 100"><rect x="12" y="38" width="76" height="52" rx="8" fill="#A45CFF"/><rect x="6" y="28" width="88" height="20" rx="7" fill="#C08BFF"/><path d="M44 28h12v62H44z" fill="#FFD028"/><path d="M50 28C36 4 16 18 50 28zM50 28C64 4 84 18 50 28z" fill="#FFD028"/></svg><b>★ ${8-STARS%8}</b>`; } la.appendChild(b); });
+  store.set('stickersGezien',vrij);
+  const start=(e,id,bron)=>{ e.preventDefault(); ensureAC(); const r=vel.getBoundingClientRect(), m=Math.min(r.width,r.height)*.24, d=document.createElement('div'); d.className='stk vlieg'; d.style.width=d.style.height=m+'px'; d.innerHTML=STICKERS.find(s=>s.id===id).svg(); d.style.left=e.clientX+'px'; d.style.top=e.clientY+'px'; document.body.appendChild(d); SFX.pop(); pak={d,id,pid:e.pointerId,x0:e.clientX,y0:e.clientY,s:bron?+bron.dataset.s:1,bron}; if(bron) bron.remove(); };
+  w.addEventListener('pointerdown',e=>{ if(pak||!alive(g)) return; const l=e.target.closest('.la-stk[data-i]'), s=e.target.closest('.plak-vel .stk'); if(l) start(e,l.dataset.i); else if(s) start(e,s.dataset.i,s); else if(e.target.closest('.dicht')){ SFX.boing(); hik(e.target.closest('.dicht'),'wiebel',900); } });
+  const mv=e=>{ if(!pak||e.pointerId!==pak.pid) return; pak.d.style.left=e.clientX+'px'; pak.d.style.top=e.clientY+'px'; const b=bak.getBoundingClientRect(); bak.classList.toggle('warm',Math.hypot(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)<b.width); };
+  const up=e=>{ if(!pak||e.pointerId!==pak.pid) return; const p=pak; pak=null; p.d.remove(); const r=vel.getBoundingClientRect(); let x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height; const tik=Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<12, inBak=bak.classList.contains('warm'); bak.classList.remove('warm');
+    if(inBak){ SFX.swish(); bewaar(); return; }
+    if(!p.bron && tik){ x=.2+Math.random()*.6; y=.35+Math.random()*.4; }
+    if(x<0||y<0||x>1||y>1){ if(!p.bron){ SFX.swish(); return; } x=clamp(x,.05,.95); y=clamp(y,.05,.95); }
+    let s=p.s; if(p.bron && tik) s = s>=1.5?.7:s+.4;
+    zetStk({i:p.id,x:+x.toFixed(4),y:+y.toFixed(4),s:+s.toFixed(1)},true); bewaar(); SFX.plak(); const st=STICKERS.find(q=>q.id===p.id); if(st.zeg) say([st.zeg]); };
+  window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up); window.addEventListener('pointercancel',up);
+  state.opruimen=()=>{ window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',up); if(pak) pak.d.remove(); };
+  w.querySelector('.bladwissel').addEventListener('click',()=>{ blad=(blad+1)%PLAKDECOR.length; store.set('plakBlad',blad); SFX.swish(); toon(); hik(vel,'flip',400); });
+  let leegT=0; bak.addEventListener('click',()=>{ if(!vel.querySelector('.stk')) return; if(Date.now()-leegT>2500){ leegT=Date.now(); hik(bak,'wiebel',900); SFX.boing(); return; } leegT=0; vel.querySelectorAll('.stk').forEach((s,i)=>{ s.classList.add('valt'); s.style.animationDelay=(i%8)*.04+'s'; }); SFX.swish(); later(()=>{ alles[blad]=[]; store.set('plak',alles); toon(); },700); });
+  toon(); const nieuw=la.querySelector('.nieuw'); if(nieuw) nieuw.scrollIntoView({inline:'center',block:'nearest'});
+  state.prompt = nieuw ? ['st_new','st_do'] : ['st_do']; if(nieuw){ SFX.tada(); confettiRain(24); } later(sayPrompt,300);
+}
+
+/* =========================================================
+   Muziek: klokkenspel, trommels en Pip speelt na
+   ========================================================= */
+const TOON=[523.25,587.33,659.25,698.46,783.99,880,987.77,1046.5], TOONK=['#FF4B55','#FF8A2A','#FFD028','#3CC66B','#2FB6A8','#2F8CFF','#A45CFF','#FF7EB6'];
+function klok(f){ if(!ac) return; tone(f,0,1.1,'sine',.24); tone(f*2.76,0,.35,'sine',.06); tone(f*4,0,.12,'triangle',.05); }
+const SLAG={trom(){ tone(150,0,.28,'sine',.6,48); ruis(0,.05,300,.3); }, bel(){ tone(1760,0,.9,'triangle',.13); tone(2637,0,.6,'sine',.06); }, klap(){ [0,.018,.036].forEach(t=>ruis(t,.07,1500,.5)); }, schud(){ ruis(0,.09,6500,.35); ruis(.1,.07,6500,.2); }};
+function muziekGame(){
+  const g=state.gid; stage.innerHTML=''; const w=document.createElement('div'); w.className='muziek';
+  w.innerHTML=`<div class="muz-boven"><div class="pip-slot muz-pip">${pipSVG({blij:1})}</div><button type="button" class="round-btn groot naspelen" aria-label="Pip speelt na" disabled><svg viewBox="0 0 48 48"><path d="M16 10l22 14-22 14z" fill="#3CC66B"/></svg></button></div>
+  <div class="staven">${TOON.map((f,i)=>`<button type="button" class="staaf" data-n="${i}" style="--k:${TOONK[i]};--h:${100-i*6}%"><i></i><i></i></button>`).join('')}</div>
+  <div class="slagwerk"><button type="button" data-n="trom"><svg viewBox="0 0 100 100"><path d="M14 34v38q36 26 72 0V34z" fill="#E5484D"/><path d="M14 44l18 34 18-28 18 28 18-34" stroke="#FFD028" stroke-width="5" fill="none"/><ellipse cx="50" cy="34" rx="36" ry="14" fill="#FFF6E9" stroke="#C9303A" stroke-width="4"/></svg></button><button type="button" data-n="bel"><svg viewBox="0 0 100 100"><path d="M50 12c20 0 26 18 27 34 1 14 6 18 9 24H14c3-6 8-10 9-24 1-16 7-34 27-34z" fill="#FFC636"/><circle cx="50" cy="80" r="9" fill="#D9A700"/><path d="M36 26q-7 12-6 26" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/></svg></button><button type="button" data-n="klap"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="37" fill="#C98952"/><circle cx="50" cy="50" r="24" fill="#FFF6E9"/><g fill="#FFD028" stroke="#D9A700" stroke-width="2.5"><circle cx="50" cy="13" r="8"/><circle cx="82" cy="31" r="8"/><circle cx="82" cy="69" r="8"/><circle cx="50" cy="87" r="8"/><circle cx="18" cy="69" r="8"/><circle cx="18" cy="31" r="8"/></g></svg></button><button type="button" data-n="schud"><svg viewBox="0 0 100 100"><path d="M52 56L30 92" stroke="#8A5636" stroke-width="10" stroke-linecap="round"/><ellipse cx="62" cy="36" rx="24" ry="29" fill="#2FB6A8" transform="rotate(28 62 36)"/><path d="M42 40q20 16 40 4" stroke="#FFD028" stroke-width="6" fill="none"/></svg></button></div>`;
+  stage.appendChild(w); const pip=w.querySelector('.pip'), na=w.querySelector('.naspelen'); let band=[], speelt=false, tel=0;
+  const raak=(n,el)=>{ hik(el,'raak',350); if(isNaN(n)) SLAG[n](); else klok(TOON[+n]); hik(pip,(tel++)%2?'dansL':'dansR',300); const r=el.getBoundingClientRect(), s=document.createElement('div'); s.className='noot'; s.textContent=pick(['♪','♫','♩']); s.style.left=r.left+r.width/2+'px'; s.style.top=r.top+'px'; s.style.color=isNaN(n)?'#fff':TOONK[+n]; s.style.setProperty('--dx',(Math.random()*80-40)+'px'); document.body.appendChild(s); setTimeout(()=>s.remove(),1100); };
+  const tref=e=>{ const el=document.elementFromPoint(e.clientX,e.clientY); return el && el.closest('.muziek [data-n]'); }; const vingers=new Map();
+  w.addEventListener('pointerdown',e=>{ const el=e.target.closest('[data-n]'); if(!el||speelt||!alive(g)) return; e.preventDefault(); ensureAC(); stopAudio(); try{ el.releasePointerCapture(e.pointerId); }catch(_){} vingers.set(e.pointerId,el); raak(el.dataset.n,el); schrijf(el); });
+  w.addEventListener('pointermove',e=>{ if(!vingers.has(e.pointerId)||speelt) return; const el=tref(e); if(el && el!==vingers.get(e.pointerId) && el.classList.contains('staaf')){ vingers.set(e.pointerId,el); raak(el.dataset.n,el); schrijf(el); } });
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>w.addEventListener(t,e=>vingers.delete(e.pointerId)));
+  const schrijf=el=>{ const t=performance.now(); if(band.length && t-band[band.length-1].t>6000) band=[]; band.push({n:el.dataset.n,t}); if(band.length>24) band.shift(); na.disabled=band.length<2; if(tel%40===0) addStar(el); };
+  na.addEventListener('click',()=>{ if(speelt||band.length<2) return; ensureAC(); speelt=true; na.classList.add('bezig'); const b=band.slice(), t0=b[0].t; let eind=0; b.forEach(x=>{ eind=Math.min(12000,x.t-t0); later(()=>raak(x.n,w.querySelector(`[data-n="${x.n}"]`)),eind+300); }); later(()=>{ speelt=false; na.classList.remove('bezig'); pip.classList.add('cheer'); setTimeout(()=>pip.classList.remove('cheer'),1000); },eind+1000); });
+  state.prompt=['mu_do']; later(sayPrompt,250);
+}
+
 const GROUPS = [
   ['Algemeen',['hello','where','retry','praise1','praise2','praise3','great','count','bubble','drag','sort','draw','big','small','memory','fetch','found','turn','sayafter','whosays','biggest','smallest','seeN','howmany','give','thereare','drag2','whois','act_hug','act_couch','act_give','bq_see','bq_do','done']],
-  ['Verstoppertje',['h_count','h_where','h_not','h_found','h_box','h_table','h_couch','h_bed','h_tree','h_bucket','hp_box','hp_table','hp_couch','hp_bed','hp_tree','hp_bucket']],
+  ['Verstoppertje',['h_count','h_where','h_not','h_found','h_box','h_table','h_couch','h_bed','h_tree','h_bucket','h_bath','h_closet','h_bush','hp_box','hp_table','hp_couch','hp_bed','hp_tree','hp_bucket','hp_bath','hp_closet','hp_bush']],
   ['Figuur',['fig_snd','givefig','z_eat','z_sleep','z_wash','z_drink','z_hug','z_dress','z_thanks']],
-  ['Menu',['t_pip','t_next','t_zorg','t_hide','t_colors','t_count','t_shapes','t_animals','t_tap','t_draw','t_size','t_memory','t_photos','t_fetch','t_book','t_repeat','t_opp','t_letters']],
+  ['Menu',['t_pip','t_next','t_zorg','t_hide','t_story','t_stick','t_music','v_einde','st_do','st_new','mu_do','t_colors','t_count','t_shapes','t_animals','t_tap','t_draw','t_size','t_memory','t_photos','t_fetch','t_book','t_repeat','t_opp','t_letters']],
   ['Kleuren',COLORS.map(c=>c.key)],
   ['Getallen',NUM.nl.map((_,i)=>'n'+(i+1))],
   ['Vormen',SHAPES.map(s=>s.key)],
@@ -221,6 +603,7 @@ const GROUPS = [
   ['Oude letters',["l_a", "l_b", "l_m", "l_o", "l_p", "l_s", "l_t", "l_i"]],
   ['Dagzinnen voor door het huis',["day_01", "day_02", "day_03", "day_04", "day_05", "day_06", "day_07", "day_08", "day_09", "day_10", "day_11", "day_12", "day_13", "day_14", "day_15"]]
 ];
+VERHALEN.forEach(v=>GROUPS.push(['Verhaaltje: '+v.nl,verhaalKeys(v)]));
 const ALL_KEYS = GROUPS.flatMap(g=>g[1]);
 const GROUP_LEVEL={'Tegenstellingen (vanaf 3 jaar)':3,'Letters (vanaf 5 jaar)':5,'Oude letters':99};
 const groupLevel = naam=>GROUP_LEVEL[naam]||2;
@@ -250,6 +633,10 @@ const ICON = {
   fetch:`<svg viewBox="0 0 100 100"><circle cx="50" cy="44" r="26" fill="#fff"/><circle cx="50" cy="44" r="20" fill="#FF8A2A"/><path d="M26 74c8 10 40 10 48 0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M50 86v8M36 84l-4 7M64 84l4 7" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`,
   book:`<svg viewBox="0 0 100 100"><path d="M50 26C40 18 22 18 12 22v54c10-4 28-4 38 4z" fill="#fff"/><path d="M50 26c10-8 28-8 38-4v54c-10-4-28-4-38 4z" fill="#FFE3B3"/><path d="M50 26v54" stroke="#DB6B18" stroke-width="4"/></svg>`,
   box:`<svg viewBox="0 0 100 100"><path d="M10 40 50 26l40 14v40L50 94 10 80z" fill="#E59A4C"/><path d="M10 40l40 14 40-14M50 54v40" stroke="#B8732F" stroke-width="3" fill="none"/><path d="M10 40 2 28l40-14 8 12z" fill="#F2B36B"/><path d="M90 40l8-12-40-14-8 12z" fill="#F2B36B"/></svg>`,
+  story:`<svg viewBox="0 0 100 100"><path d="M50 36C40 28 22 28 10 32v50c12-4 30-4 40 4z" fill="#fff"/><path d="M50 36c10-8 28-8 40-4v50c-12-4-30-4-40 4z" fill="#FFF0D0"/><path d="M50 36v50" stroke="#DB6B18" stroke-width="3"/><path d="M58 4a18 18 0 1 0 14 24A15 15 0 0 1 58 4z" fill="#FFE48A"/><circle cx="24" cy="16" r="3.5" fill="#fff"/><circle cx="84" cy="10" r="3.5" fill="#fff"/><path d="M18 46h22M18 56h22M18 66h16" stroke="#F3C98A" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="58" r="11" fill="#FFC636"/><circle cx="66" cy="56" r="1.8" fill="#2B2B40"/><circle cx="74" cy="56" r="1.8" fill="#2B2B40"/><path d="M67 60h6l-3 4z" fill="#FF8A2A"/></svg>`,
+  huis:`<svg viewBox="0 0 100 100"><path d="M14 46h72v46H14z" fill="#FFF0D6"/><path d="M50 8L4 50h92z" fill="#E5574A"/><rect x="42" y="62" width="20" height="30" rx="3" fill="#A56B3F"/><rect x="21" y="58" width="15" height="15" rx="3" fill="#8FD0FA"/><rect x="68" y="58" width="13" height="15" rx="3" fill="#8FD0FA"/><circle cx="50" cy="36" r="9" fill="#FFE48A"/><circle cx="47" cy="35" r="1.7" fill="#2B2B40"/><circle cx="53" cy="35" r="1.7" fill="#2B2B40"/></svg>`,
+  plak:`<svg viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="12" fill="#fff"/><path d="M12 62q20-16 38 0t38-4v18q0 12-12 12H24q-12 0-12-12z" fill="#7EDB8F"/><circle cx="34" cy="34" r="10" fill="#FFC636"/><path d="M66 44c-9-7-13-12-9-18 3-4 7-2 9 1 2-3 6-5 9-1 4 6 0 11-9 18z" fill="#FF4B55"/><path d="M70 88q2-18 18-18z" fill="#DDE6F2"/></svg>`,
+  muziek:`<svg viewBox="0 0 100 100"><path d="M36 74V22l46-10v52" stroke="#fff" stroke-width="8" fill="none" stroke-linejoin="round"/><path d="M36 38l46-10" stroke="#fff" stroke-width="8"/><ellipse cx="26" cy="76" rx="14" ry="11" fill="#FFD028"/><ellipse cx="72" cy="66" rx="14" ry="11" fill="#FFD028"/></svg>`,
   star:`<svg viewBox="0 0 100 100"><polygon points="${starPts(50,54,46,20)}" fill="#FFD028" stroke="#E0A800" stroke-width="4" stroke-linejoin="round"/><circle cx="40" cy="50" r="4" fill="#2B2B40"/><circle cx="60" cy="50" r="4" fill="#2B2B40"/><path d="M42 62q8 7 16 0" stroke="#2B2B40" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`
 };
 function starPts(cx,cy,R,r){ const p=[]; for(let i=0;i<10;i++){ const rad=i%2?r:R, a=-Math.PI/2+i*Math.PI/5; p.push((cx+rad*Math.cos(a)).toFixed(1)+','+(cy+rad*Math.sin(a)).toFixed(1)); } return p.join(' '); }
@@ -274,27 +661,6 @@ function balloonSVG(c){
   <polygon points="44,93 56,93 50,86" fill="${c.d}"/>
   <ellipse cx="36" cy="30" rx="7" ry="12" fill="#fff" opacity=".55" transform="rotate(-20 36 30)"/></svg>`;
 }
-function pipSVG(){
-  const g='pg'+(++uid), b='pb'+uid;
-  return `<svg viewBox="0 0 140 140" class="pip" aria-hidden="true"><defs>
-  <radialGradient id="${g}" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FFE680"/><stop offset=".6" stop-color="#FFC02E"/><stop offset="1" stop-color="#F59E0B"/></radialGradient>
-  <radialGradient id="${b}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#FFF8DC"/><stop offset="1" stop-color="#FFE3A0"/></radialGradient></defs>
-  <ellipse cx="70" cy="134" rx="34" ry="5" fill="rgba(0,0,0,.12)"/>
-  <g class="body">
-    <path d="M64 26 C 60 10, 74 6, 76 14 C 70 14, 70 20, 72 26z" fill="#FF8A2A"/>
-    <path class="wing-l" d="M26 74 C 8 72, 6 92, 16 98 C 22 92, 26 88, 30 84z" fill="#F5A623"/>
-    <path class="wing-r" d="M114 74 C 132 72, 134 92, 124 98 C 118 92, 114 88, 110 84z" fill="#F5A623"/>
-    <ellipse cx="54" cy="128" rx="11" ry="6" fill="#FF8A2A"/><ellipse cx="86" cy="128" rx="11" ry="6" fill="#FF8A2A"/>
-    <circle cx="70" cy="76" r="50" fill="url(#${g})"/>
-    <ellipse cx="70" cy="96" rx="30" ry="24" fill="url(#${b})"/>
-    <g class="eyes"><ellipse cx="52" cy="66" rx="11" ry="13" fill="#fff"/><ellipse cx="88" cy="66" rx="11" ry="13" fill="#fff"/>
-      <circle cx="54" cy="69" r="6.5" fill="#2B2B40"/><circle cx="90" cy="69" r="6.5" fill="#2B2B40"/>
-      <circle cx="56.5" cy="65.5" r="2.3" fill="#fff"/><circle cx="92.5" cy="65.5" r="2.3" fill="#fff"/></g>
-    <circle cx="40" cy="84" r="7" fill="#FF7EB6" opacity=".55"/><circle cx="100" cy="84" r="7" fill="#FF7EB6" opacity=".55"/>
-    <path d="M64 80 L76 80 L70 88 Z" fill="#FF8A2A" stroke="#E07010" stroke-width="2" stroke-linejoin="round"/>
-  </g></svg>`;
-}
-
 /* =========================================================
    Hulpjes en opslag
    ========================================================= */
@@ -379,19 +745,20 @@ const SFX = {
   blip(n){ tone(330*Math.pow(2,(n%12)/12),0,.14,'triangle',.13); },
   boing(){ tone(220,0,.25,'sine',.14,440); },
   tada(){ [523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.35,'triangle',.12)); },
+  plak(){ tone(520,0,.09,'triangle',.2,980); tone(980,.07,.1,'sine',.1); },
   swish(){ tone(1200,0,.25,'sine',.06,300); }
 };
 
 let token=0, curAudio=null;
-function stopAudio(){ token++; try{ if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }catch(e){} if(curAudio){ try{ curAudio.pause(); }catch(e){} curAudio=null; } }
-async function say(keys,lang){ stopAudio(); const t=token; lang=lang||S.lang; for(const k of keys){ if(t!==token) return; await playKey(k,lang); } }
-function playKey(k,lang){ const b=clips.get(lang+':'+k); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':k==='hello'?'naam':''); }
+function stopAudio(){ token++; pipPraat(false); try{ if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }catch(e){} if(curAudio){ try{ curAudio.pause(); }catch(e){} curAudio=null; } }
+async function say(keys,lang){ stopAudio(); const t=token; lang=lang||S.lang; for(const k of keys){ if(t!==token) return; await playKey(k,lang); } if(t===token) pipPraat(false); }
+function playKey(k,lang){ const b=clips.get(lang+':'+k); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
 function playBlob(blob){
   return new Promise(res=>{
     const url=URL.createObjectURL(blob), a=new Audio(url); curAudio=a; let done=false;
     const fin=()=>{ if(done) return; done=true; URL.revokeObjectURL(url); res(); };
     let t=setTimeout(fin,15000); a.onloadedmetadata=()=>{ if(Number.isFinite(a.duration)){ clearTimeout(t); t=setTimeout(fin,a.duration*1000+1500); } };
-    a.onended=fin; a.onerror=fin; a.onpause=fin; a.play().catch(fin);
+    a.onplaying=()=>{ if(!done) pipPraat(true); }; a.onended=fin; a.onerror=fin; a.onpause=fin; a.play().catch(fin);
   });
 }
 let voices=[]; let lastSpeech=null;
@@ -423,7 +790,7 @@ async function speak(text,lang,prive){
   const v=pickVoice(lang);
   /* Een online stem stuurt de tekst naar Google of Microsoft. Namen gaan daar niet heen, tenzij je die stem zelf kiest. */
   if(prive && v && !v.localService && S.voice[lang]!==v.voiceURI){
-    if(prive==='naam') text=text.replace(new RegExp('[, ]*'+(S.child||'\u0000').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),'');
+    if(prive==='naam') [S.child,S.childRu].filter(Boolean).forEach(n=>{ text=text.split(', '+n).join('').split(' '+n).join(''); });
     else { if(!state.warned['on'+lang]){ state.warned['on'+lang]=true; toast('Voor ouders: de naam bij deze foto wordt niet voorgelezen, omdat dit apparaat alleen een online stem heeft. Neem de naam zelf op bij Foto\'s.'); } return; }
   }
   if(!v && voices.length){ noVoiceWarn(lang); return; }   // er zijn stemmen, maar niet in deze taal
@@ -432,7 +799,7 @@ async function speak(text,lang,prive){
     if(v) u.voice=v; u.rate=S.rate; u.pitch=1.1;
     let done=false; const fin=()=>{ if(done) return; done=true; res(); };
     lastSpeech={text,lang,voice:v?v.name:'(geen, alleen taal)',started:false,error:''};
-    u.onstart=()=>{ lastSpeech.started=true; };
+    u.onstart=()=>{ lastSpeech.started=true; if(!done) pipPraat(true); };
     u.onend=fin; u.onerror=ev=>{ lastSpeech.error=(ev&&ev.error)||'fout'; fin(); }; setTimeout(fin,1800+text.length*140);
     speak.laatste=u; speechSynthesis.speak(u);
   });
@@ -498,7 +865,7 @@ function show(id){
   $$('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
   $('#btn-home').hidden = !(id==='s-game');
   $('#btn-players').hidden = id!=='s-home';
-  $('#btn-say').hidden = id!=='s-game' || state.game==='draw';
+  $('#btn-say').hidden = id!=='s-game' || ['draw','stick','music'].includes(state.game);
   $('#stars').hidden = !(id==='s-home'||id==='s-game');
 }
 function later(fn,ms){ const g=state.gid; state.timers.push(setTimeout(()=>{ if(g===state.gid) fn(); },ms)); }
@@ -507,15 +874,18 @@ function endGame(){ state.gid++; if(state.opname){ state.opname.cancel(); state.
 function sayPrompt(){ const k = state.intro ? [state.intro,...state.prompt] : state.prompt; state.intro=null; return say(k); }
 
 const TILES = [
-  {game:'pip',    key:'t_pip',    cls:'green',  emo:'✨'},
-  {game:'hide',   key:'t_hide',   cls:'purple', emo:'🙈'},
+  {game:'pip',    key:'t_pip',    cls:'green',  icon:pipSVG({blij:1})},
+  {game:'story',  key:'t_story',  cls:'orange', icon:ICON.story},
+  {game:'hide',   key:'t_hide',   cls:'purple', icon:ICON.huis},
   {game:'zorg',   key:'t_zorg',   cls:'blue', fig:true},
   {game:'colors', key:'t_colors', cls:'red',    icon:ICON.colors},
   {game:'count',  key:'t_count',  cls:'yellow', icon:ICON.count},
   {game:'shapes', key:'t_shapes', cls:'blue',   icon:ICON.shapes},
-  {game:'animals',key:'t_animals',cls:'green',  emo:'🐮'},
+  {game:'animals',key:'t_animals',cls:'green',  icon:dierSVG('a_cow')},
   {game:'tap',    key:'t_tap',    cls:'purple', icon:ICON.tap},
   {game:'draw',   key:'t_draw',   cls:'orange', icon:ICON.draw},
+  {game:'stick',  key:'t_stick',  cls:'yellow', icon:ICON.plak},
+  {game:'music',  key:'t_music',  cls:'red',    icon:ICON.muziek},
   {game:'size',   key:'t_size',   cls:'blue',   icon:ICON.size},
   {game:'memory', key:'t_memory', cls:'purple', icon:ICON.memory},
   {game:'photos', key:'t_photos', cls:'green',  emo:'📷', needPhotos:2},
@@ -545,7 +915,7 @@ function goHome(){
 function startGame(name,introKey){
   if(state.done) return;
   endGame(); state.game=name; state.intro=introKey; show('s-game'); meetStage(); pipIn('#pip-game');
-  $('#pip-game').hidden = ['draw','tap','memory','book','repeat','zorg','hide'].includes(name);
+  $('#pip-game').hidden = ['draw','tap','memory','book','repeat','zorg','hide','story','stick','music'].includes(name);
   GAMES[name]();
 }
 
@@ -648,10 +1018,10 @@ const CFG_SHAPE_OBJ={id:'shapes',pool:SHAPES,min:2,max:5,
   reward:x=>[x.key]};
 /* ---------- Dieren ---------- */
 const CFG_ANIMALS={id:'animals',pool:ANIMALS,min:2,max:6,
-  render:(a,el)=>{ el.innerHTML=imgOrNull(a.key)||`<span class="emo">${a.e}</span>`; },
+  render:(a,el)=>{ el.innerHTML=imgOrNull(a.key)||dierSVG(a.key); },
   reward:a=>[a.key,a.key+'_snd']};
 const CFG_ANIMAL_SND={id:'animals',min:2,max:4,pool:ANIMALS.map(a=>({key:'snd_'+a.key,a})),
-  render:(it,el)=>{ el.innerHTML=imgOrNull(it.a.key)||`<span class="emo">${it.a.e}</span>`; },
+  render:(it,el)=>{ el.innerHTML=imgOrNull(it.a.key)||dierSVG(it.a.key); },
   prompt:t=>[t.a.key+'_snd','whosays'],
   reward:t=>[t.a.key]};
 
@@ -671,80 +1041,6 @@ const CFG_SIZE={id:'size',pool:[{key:'big'},{key:'small'}],min:2,max:2,
 const CFG_PHOTOS={id:'photos',min:2,max:4,
   render:(it,el)=>{ el.innerHTML=`<img class="ph" alt="" src="${photoURL(it.p)}">`; },
   reward:it=>[it.key]};
-/* ---------- Verstoppertje: zoeken (luisteren naar in/onder/achter) en zelf verstoppen (begrijpen) ---------- */
-const TAFEL_SVG='<svg viewBox="0 0 120 100" class="spot-svg" aria-hidden="true"><rect x="8" y="22" width="104" height="10" rx="3" fill="#B5763C"/><path d="M8 30 L112 30 L106 92 L14 92 Z" fill="#E4574B"/><path d="M14 92 L106 92" stroke="#B53A30" stroke-width="4"/><g fill="#fff" opacity=".55"><circle cx="34" cy="52" r="5"/><circle cx="60" cy="66" r="5"/><circle cx="86" cy="50" r="5"/><circle cx="44" cy="80" r="5"/><circle cx="78" cy="80" r="5"/></g></svg>';
-const HIDE_SPOTS=[
-  {id:'box',   html:'<span class="emo">📦</span>', prep:'in'},
-  {id:'table', html:TAFEL_SVG,                     prep:'onder'},
-  {id:'couch', html:'<span class="emo">🛋️</span>', prep:'achter'},
-  {id:'bed',   html:'<span class="emo">🛏️</span>', prep:'onder'},
-  {id:'tree',  html:'<span class="emo">🌳</span>', prep:'achter'},
-  {id:'bucket',html:'<span class="emo">🪣</span>', prep:'in'}
-];
-const wiebel=el=>{ el.classList.remove('wiebel'); void el.offsetWidth; el.classList.add('wiebel'); };
-function hideHeld(){ const d=document.createElement('div'); d.className='held'; d.innerHTML= figAan()? figImg() : pipSVG(); return d; }
-/* Kies plekken met verschillende voorzetsels, zodat het woord het verschil maakt */
-function hidePlekken(n){
-  const per={}; shuffle(HIDE_SPOTS.slice()).forEach(x=>{ (per[x.prep]=per[x.prep]||[]).push(x); });
-  const out=[]; const preps=shuffle(Object.keys(per));
-  while(out.length<n){ for(const pr of preps){ const x=per[pr].shift(); if(x && out.length<n) out.push(x); } if(preps.every(pr=>!per[pr].length)) break; }
-  return shuffle(out);
-}
-function hideScene(n){
-  stage.innerHTML='';
-  const sc=document.createElement('div'); sc.className='hide-scene';
-  const plekken=hidePlekken(n);
-  const els=plekken.map(pl=>{ const b=document.createElement('button'); b.type='button'; b.className='spot spot-'+pl.id; b.dataset.id=pl.id; b.innerHTML='<div class="spot-obj">'+pl.html+'</div>'; b.setAttribute('aria-label',pl.id); sc.appendChild(b); return b; });
-  stage.appendChild(sc);
-  return {sc,plekken,els};
-}
-function zoekRonde(next){
-  const g=state.gid, n= S.level<=2?3:4;
-  const {sc,plekken,els}=hideScene(n);
-  const held=hideHeld(); held.classList.add('midden'); sc.appendChild(held);
-  const doel=pick(plekken), doelEl=els[plekken.indexOf(doel)];
-  const dicht=document.createElement('div'); dicht.className='ogen-dicht'; dicht.innerHTML='<span>🙈</span>';
-  let klaar=false, fout=0;
-  state.prompt=['h_where'];
-  say(['h_count']).then(()=>{ if(!alive(g)) return;
-    stage.appendChild(dicht);
-    later(()=>{ held.classList.remove('midden'); doelEl.appendChild(held); held.classList.add('verstopt');
-      if(S.level<=2) held.classList.add('piept');
-      if(S.level<=3) later(()=>{ if(!klaar) wiebel(doelEl); },900);
-      later(()=>{ dicht.remove(); sayPrompt(); },500);
-    },700);
-  });
-  els.forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(klaar || dicht.isConnected || held.classList.contains('midden')) return;
-    if(b===doelEl){ klaar=true; b.classList.remove('wiebel'); held.classList.remove('piept'); held.classList.add('gevonden'); SFX.chime(); burst(b); addStar(b);
-      const fig = figAan() && figKans();
-      say(['h_found','h_'+doel.id, ...(fig?['fig_snd']:[]), pick(PRAISE)]).then(()=>later(next,700)); }
-    else { fout++; SFX.boing(); b.classList.add('leeg'); setTimeout(()=>b.classList.remove('leeg'),900);
-      say(['h_not']).then(()=>{ if(alive(g) && !klaar && fout>=2) wiebel(doelEl); }); }
-  }));
-}
-function verstopRonde(next){
-  const g=state.gid, n= S.level<=3?3:4;
-  const {sc,plekken,els}=hideScene(n);
-  const doel=weightedPick(plekken.map(pl=>Object.assign({key:'hp_'+pl.id},pl))), doelEl=els[plekken.findIndex(x=>x.id===doel.id)];
-  const held=hideHeld(); held.classList.add('los'); sc.appendChild(held);
-  let klaar=false, fout=0, sleep=null;
-  const prompt=['hp_'+doel.id]; state.prompt=prompt; later(sayPrompt,300);
-  const kies=b=>{ if(klaar) return;
-    if(b===doelEl){ klaar=true; stat('hp_'+doel.id, fout===0); held.classList.remove('los'); held.style.transform=''; b.appendChild(held); held.classList.add('verstopt','piept'); b.classList.add('wiebel');
-      SFX.chime(); addStar(b); pipDo('#pip-game','cheer');
-      say(['h_'+doel.id, pick(PRAISE)]).then(()=>later(next,700)); }
-    else { fout++; SFX.boing(); held.style.transform=''; b.classList.add('leeg'); setTimeout(()=>b.classList.remove('leeg'),700);
-      say(['retry',...prompt]).then(()=>{ if(alive(g) && !klaar && fout>=2) wiebel(doelEl); }); }
-  };
-  /* Slepen, of eerst de held en dan de plek tikken */
-  held.addEventListener('pointerdown',e=>{ if(klaar) return; e.preventDefault(); held.setPointerCapture(e.pointerId); sleep={x:e.clientX,y:e.clientY}; held.classList.add('pak'); });
-  held.addEventListener('pointermove',e=>{ if(!sleep) return; held.style.transform=`translate(${e.clientX-sleep.x}px,${e.clientY-sleep.y}px)`; });
-  held.addEventListener('pointerup',e=>{ if(!sleep) return; sleep=null; held.classList.remove('pak');
-    held.style.visibility='hidden'; const onder=document.elementFromPoint(e.clientX,e.clientY); held.style.visibility='';
-    const b=onder && onder.closest('.spot'); if(b) kies(b); else held.style.transform=''; });
-  held.addEventListener('pointercancel',()=>{ sleep=null; held.classList.remove('pak'); held.style.transform=''; });
-  els.forEach(b=>b.addEventListener('click',()=>kies(b)));
-}
 /* ---------- Verzorgen: het figuur heeft iets nodig, zij kiest wat helpt ---------- */
 const ZORG=[
   {key:'z_eat',  teken:'🍴', item:'🍎', lvl:2},
@@ -790,7 +1086,7 @@ function repeatRound(next){
   const wrap=document.createElement('div'); wrap.className='rep-wrap';
   const kaart=document.createElement('div'); kaart.className='rep-card';
   if(it.foto) kaart.innerHTML=`<img class="ph" alt="" src="${photoURL(it.foto)}">`;
-  else if(it.emo) kaart.innerHTML=imgOrNull(it.say)||`<span class="emo">${it.emo}</span>`;
+  else if(it.emo) kaart.innerHTML=imgOrNull(it.say)||dierSVG(it.say);
   else if(it.kleur) kaart.innerHTML=imgOrNull(it.say)||balloonSVG(it.kleur);
   else kaart.innerHTML=imgOrNull(it.say)||shapeSVG(it.vorm.key,'#FF8A2A','#D2620E');
   const woord=document.createElement('div'); woord.className='rep-word'; woord.textContent=txt(it.say,S.lang);
@@ -838,7 +1134,7 @@ function memoryRound(next){
   const metFoto = PHOTOS.length>=2 && Math.random()<.5;
   const picks = metFoto
     ? shuffle(PHOTOS).slice(0,Math.min(pairs,PHOTOS.length)).map(p=>({key:'photo_'+p.id, html:`<img class="ph" alt="" src="${photoURL(p)}">`, snd:false}))
-    : shuffle(ANIMALS).slice(0,pairs).map(a=>({key:a.key, html:imgOrNull(a.key)||a.e, snd:true}));
+    : shuffle(ANIMALS).slice(0,pairs).map(a=>({key:a.key, html:imgOrNull(a.key)||dierSVG(a.key), snd:true}));
   const paren=picks.length, deck=shuffle([...picks,...picks]);
   const grid=document.createElement('div'); grid.className='mem-grid'; grid.style.setProperty('--cols', paren===2?2:paren===3?3:4);
   let open=null, lock=false, found=0, misses=0;
@@ -1142,7 +1438,7 @@ function tapGame(){
     const gs=Math.min(vmin*.36,240), ss=Math.min(vmin*.24,160);
     dragN++; const dier = dragN%2===0 ? pick(ANIMALS) : null;
     const goal=document.createElement('div'); goal.className='goal-box'; goal.innerHTML = dier ? '<span class="huisje">🏡</span>' : ICON.box;
-    const star=document.createElement('div'); star.className='drag-item'; star.innerHTML = dier ? (imgOrNull(dier.key)||`<span class="emo">${dier.e}</span>`) : ICON.star;
+    const star=document.createElement('div'); star.className='drag-item'; star.innerHTML = dier ? (imgOrNull(dier.key)||dierSVG(dier.key)) : ICON.star;
     if(dier) star.style.fontSize=Math.min(vmin*.2,130)+'px';
     let sx,sy,gx,gy;
     if(r.width>=r.height){ sx=r.width*.1; sy=(r.height-ss)/2; gx=r.width*.9-gs; gy=(r.height-gs)/2; }
@@ -1228,7 +1524,7 @@ function spelSleutels(game){
     case 'shapes': return SHAPES.map(x=>x.key);
     case 'animals': return ANIMALS.map(a=>a.key).concat(ANIMALS.map(a=>'snd_'+a.key));
     case 'size': return ['big','small'];
-    case 'hide': return HIDE_SPOTS.map(x=>'hp_'+x.id);
+    case 'hide': return PLEK.map(x=>'hp_'+x.id);
     case 'zorg': return ZORG.filter(z=>z.lvl<=S.level).map(z=>z.key);
     case 'opp': return OPPOSITES.flat().map(o=>o.key);
     case 'count': return ['q1','q2','q3'];
@@ -1263,7 +1559,10 @@ function volgendInLijst(){
   say(['t_next',t.key]).then(()=>{ if(alive(g)) startLijstSpel(); });
 }
 const GAMES = {
-  hide:()=>loop(i=>{ if(S.level<=2) return zoekRonde; if(S.level===3) return i%3===2?verstopRonde:zoekRonde; return i%2?verstopRonde:zoekRonde; }),
+  story:verhalenKast,
+  stick:plakGame,
+  music:muziekGame,
+  hide:()=>loop(i=>next=>(S.level<=2 ? zoekRonde : S.level===3 ? (i%3===2?verstopRonde:zoekRonde) : (i%2?verstopRonde:zoekRonde))(next)),
   zorg:()=>{ if(!figAan()){ goHome(); return; } loop(()=>next=>choiceRound(Object.assign({},CFG_ZORG,{pool:ZORG.filter(z=>z.lvl<=S.level)}),next)); },
   pip:()=>{
     const games=pipLijst(); if(!games.length){ goHome(); return; }
@@ -1582,7 +1881,7 @@ async function doRecord(k){
   const btn=$('#w-rec'), status=$('#w-status'), meter=$('#w-meter');
   const taal=vLang, mijn=new Recorder(); rec=mijn; btn.classList.add('on'); status.textContent='Microfoon wordt gestart...';
   let blob=null, gestart=false;
-  try{ blob=await mijn.start(l=>{ if(!gestart){ gestart=true; status.textContent='Spreek nu. Tik nog eens om te stoppen.'; } meter.style.width=(l*100)+'%'; }, k.startsWith('day_')?9000:8000); }
+  try{ blob=await mijn.start(l=>{ if(!gestart){ gestart=true; status.textContent='Spreek nu. Tik nog eens om te stoppen.'; } meter.style.width=(l*100)+'%'; }, /^(day|v)_/.test(k)?12000:8000); }
   catch(err){ if(rec===mijn) rec=null; btn.classList.remove('on'); meter.style.width='0';
     const msg=micError(err); status.textContent='Opnemen lukte niet. '+msg; const box=$('#v-error'); box.textContent=msg; box.hidden=false; return; }
   finally{ if(rec===mijn) rec=null; }
@@ -1592,6 +1891,7 @@ async function doRecord(k){
   const r=await analyzeWav(blob);
   if(!r){ status.textContent='Ik hoorde niets. Spreek iets harder of dichter bij de microfoon.'; return; }
   if($('#parent').hidden) return;
+  if(/^(day|v)_/.test(k)) r.warn=r.warn.filter(w=>!w.startsWith('Erg lang'));
   showReview(r,k,taal);
   await playBlob(r.blob);
 }
@@ -2132,7 +2432,8 @@ if('serviceWorker' in navigator && window.isSecureContext){
     if(!state.game && $('#parent').hidden) location.reload(); else state.reloadNaSpel=true;   // nooit midden in een spel of opname
   });
 }
-refreshPlayers(); pipIn('#pip-start');
+refreshPlayers(); pipIn('#pip-start'); wereld(); setInterval(wereld,600000); wakker();
+['#pip-home','#pip-start'].forEach(x=>$(x).addEventListener('pointerdown',e=>{ e.preventDefault(); pipKietel(x); }));
 /* ---------- Stemmen automatisch ophalen van Home Assistant (stemmen.json naast de app) ---------- */
 function strHash(t){ let h=5381; for(let i=0;i<t.length;i+=3) h=((h*33)^t.charCodeAt(i))>>>0; return t.length+'-'+h.toString(36); }
 async function syncVoices(){
@@ -2174,5 +2475,5 @@ async function haalLokaal(){
 }
 haalLokaal();
 loadClips().then(loadPhotos).then(fotoTijden).then(loadKid).then(syncVoices);
-window.__pip={giveRound,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
+window.__pip={giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
 })();
