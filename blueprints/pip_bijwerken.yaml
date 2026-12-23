@@ -31,6 +31,7 @@ actions:
         - icon-512.png
         - maskable-512.png
         - apple-touch-icon.png
+        - stem-basis.json
         - sw.js
       sequence:
         - action: downloader.download_file

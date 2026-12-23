@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl" data-v="2.7.0">
+<html lang="nl" data-v="2.8.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=2.7.0">
+<link rel="stylesheet" href="styles.css?v=2.8.0">
 <title>Pip &amp; ik</title>
 </head>
 <body>
@@ -103,7 +103,7 @@
       <p class="note">Het niveau bepaalt hoeveel keuzes ze krijgt, tot hoever ze telt en welke tegels verschijnen. Vanaf 3 jaar komen Tegenstellingen en Zeg jij het erbij, vanaf 5 jaar Letters. Je kunt alles hieronder nog los bijstellen.</p>
       <h3>Spellen op het beginscherm</h3>
       <div class="row" id="p-tiles"><button class="chip" data-v="4">4</button><button class="chip" data-v="6">6</button><button class="chip" data-v="99">Alles</button><button class="btn ghost" id="p-anders" type="button">Andere keuze</button></div>
-      <p class="note">Pip kiest elke dag een kleine set: iets om te lezen, te maken en te doen, en wat ze nog moet oefenen. Zo is er minder drukte en blijft het nieuw.</p>
+      <p class="note">Pip kiest elke dag een kleine set: iets om te lezen, te maken en te doen, en wat ze nog moet oefenen. Zo is er minder drukte en blijft het nieuw. Met een veeg of de pijlen kom je bij alle andere spellen.</p>
       <p class="note" id="p-vandaag"></p>
       <label class="chk"><input type="checkbox" id="p-rust"> Rustige modus: minder beweging, confetti en achtergrond</label>
       <h3>Balans tussen de talen</h3>
@@ -142,11 +142,13 @@
       <div class="progress-bar"><div id="v-bar"></div></div>
       <p class="note" id="v-count"></p>
 
+      <p class="opslag" id="p-ops"></p>
       <section class="studio">
         <h3>Stemstudio</h3>
-        <p class="note">32 zinnen, ongeveer 5 minuten. Je hoort ze direct terug in de verhaaltjes. Samen zijn ze ook het voorbeeld waarmee een AI op jullie eigen pc de andere zinnen in jouw stem kan maken. Doe dit in een stille kamer en alleen met je eigen stem.</p>
+        <p class="note">32 zinnen, ongeveer 5 minuten. Je hoort ze direct terug in de verhaaltjes. Samen zijn ze ook het voorbeeld waarmee een AI de andere zinnen in jouw stem kan maken. Doe dit in een stille kamer en alleen met je eigen stem.</p>
         <div class="bar"><div id="st-bar"></div></div><p class="note" id="st-stand"></p>
-        <div class="row"><button class="btn" id="st-start" type="button">Start inspreken</button><button class="btn ghost" id="st-zip" type="button">Stembestand maken</button><label class="chk"><input type="checkbox" id="st-ai"> AI-stem gebruiken</label></div>
+        <div class="row"><button class="btn" id="st-start" type="button">Start inspreken</button><button class="btn ghost" id="st-zip" type="button">Stembestand maken</button><label class="chk"><input type="checkbox" id="st-ai"> AI-stem van jullie zelf</label><label class="chk"><input type="checkbox" id="st-basis"> Ingebouwde stem</label></div>
+        <p class="note">Pip kiest per zin altijd jullie eigen opname. Is die er niet, dan de AI-stem van jullie zelf, en anders de ingebouwde stem. Die is door de computer gemaakt.</p>
         <p class="note">Het stembestand is ook een back-up. Bewaar het op een plek van jullie zelf en deel het niet, want het is je echte stem.</p>
       </section>
       <div class="wizard" id="v-wizard">
@@ -291,6 +293,6 @@
   <div class="fig-cele" id="fig-cele"></div>
 </div>
 
-<script src="app.js?v=2.7.0"></script>
+<script src="app.js?v=2.8.0"></script>
 </body>
 </html>

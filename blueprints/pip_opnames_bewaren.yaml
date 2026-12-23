@@ -1,0 +1,40 @@
+blueprint:
+  name: Pip opnames bewaren
+  description: >-
+    Bewaart opnames uit Pip & ik in www/pip/opslag.txt. Er wordt alleen bijgeschreven, nooit gewist.
+    Nodig: de integratie File, als notificatie naar /config/www/pip/opslag.txt en zonder tijdstempel.
+  domain: automation
+  author: Alymic
+  source_url: https://github.com/Alymic/pip-en-ik/blob/main/blueprints/pip_opnames_bewaren.yaml
+  input:
+    webhook:
+      name: Webhook
+      description: Een lange, willekeurige naam. Deel die met niemand.
+      selector:
+        text:
+    bestand:
+      name: Bestand
+      description: De notificatie van de integratie File.
+      selector:
+        entity:
+          filter:
+            - domain: notify
+              integration: file
+triggers:
+  - trigger: webhook
+    webhook_id: !input webhook
+    allowed_methods:
+      - POST
+    local_only: false
+conditions:
+  - "{{ trigger.json is defined and trigger.json.app == 'pip-opslag' and trigger.json.r is string and trigger.json.r[:5] == 'PIP1|' and trigger.json.r | length < 230000 }}"
+actions:
+  - action: notify.send_message
+    target:
+      entity_id: !input bestand
+    data:
+      message: "{{ trigger.json.r | regex_replace('[^A-Za-z0-9+/=|:_.-]', '') }}"
+mode: queued
+max: 200
+trace:
+  stored_traces: 1

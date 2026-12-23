@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.7.0';
+const VERSION = '2.8.0';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -27,6 +27,8 @@ const LOKAAL=(()=>{ try{ return JSON.parse(localStorage.getItem('pip.lokaal')||'
    ========================================================= */
 const P = {
   hello:{nl:'Hallo {name}!',ru:'Привет, {name}!',tip:'Blij en enthousiast'},
+  naam:{nl:'{name}',ru:'{name}',tip:'Alleen de naam, zoals je haar roept'},
+  thatis:{nl:'Dat is',ru:'Это',tip:'Alleen deze woorden, het antwoord volgt los'},
   where:{nl:'Waar is',ru:'Где',tip:'Alleen deze woorden, het antwoord volgt los'},
   retry:{nl:'Probeer het nog eens.',ru:'Попробуй ещё раз.',tip:'Vriendelijk, niet streng'},
   praise1:{nl:'Goed zo!',ru:'Молодец!'},
@@ -260,6 +262,8 @@ function pipSVG(o){
     <ellipse cx="38" cy="84" rx="8" ry="6" fill="#FF7E9D" opacity=".5"/><ellipse cx="102" cy="84" rx="8" ry="6" fill="#FF7E9D" opacity=".5"/>
     <g class="snavel"><path class="onder" d="M62 82q8 11 16 0z" fill="#D95F12"/><path d="M60 82q10-10 20 0-10 6-20 0z" fill="#FF8A2A"/></g>
     ${o.sjaal?`<path d="M26 98q44 26 88 0l2 11q-46 27-92 0z" fill="#E5484D"/><path d="M92 108l14 26-13 4-9-26z" fill="#C93A40"/><path d="M40 105l-2 10M56 111l-1 10M84 111l1 10" stroke="#fff" stroke-width="3" opacity=".7"/>`:''}
+    ${o.boos?`<path d="M39 50l23 6M101 50l-23 6" stroke="#2B2B40" stroke-width="6" fill="none" stroke-linecap="round"/>`:''}
+    ${o.oma?`<circle cx="70" cy="18" r="17" fill="#ECE7F3"/><path d="M30 44q40-34 80 0-40-16-80 0z" fill="#ECE7F3"/><g fill="none" stroke="#8E5BB5" stroke-width="4"><circle cx="52" cy="67" r="17"/><circle cx="88" cy="67" r="17"/><path d="M69 66h2"/></g><path d="M24 100q46 30 92 0l-8 24q-38 18-76 0z" fill="#A66FD0"/><g fill="#FFE48A"><circle cx="46" cy="119" r="4"/><circle cx="70" cy="124" r="4"/><circle cx="94" cy="119" r="4"/></g>`:''}
     ${o.muts?`<path d="M28 48C30 10 110 10 112 48z" fill="#3B82E0"/><rect x="23" y="42" width="94" height="14" rx="7" fill="#EAF3FF"/><circle cx="70" cy="15" r="10" fill="#EAF3FF"/>`:''}
     ${o.nat?`<path d="M34 34q-5 8 0 11 5-3 0-11zM108 40q-5 8 0 11 5-3 0-11zM70 40q-4 7 0 9 4-2 0-9z" fill="#7CC8FF"/>`:''}
   </g></svg>`;
@@ -338,7 +342,7 @@ function wereld(){
   const nu=new Date(), u=nu.getHours()+nu.getMinutes()/60, m=nu.getMonth();
   const seizoen = m===11||m<=1 ? 'winter' : m<=4 ? 'lente' : m<=7 ? 'zomer' : 'herfst';
   const tijd = u<6.5||u>=20 ? 'nacht' : u>=17.5 ? 'avond' : 'dag';
-  const sky=$('#sky'), merk=tijd+seizoen+rustig(); document.body.classList.toggle('rust',rustig()); if(sky.dataset.t===merk) return; sky.dataset.t=merk; sky.className=tijd+' '+seizoen;
+  document.body.dataset.tijd=tijd; const sky=$('#sky'), merk=tijd+seizoen+rustig(); document.body.classList.toggle('rust',rustig()); if(sky.dataset.t===merk) return; sky.dataset.t=merk; sky.className=tijd+' '+seizoen;
   sky.querySelectorAll('.decor').forEach(x=>x.remove());
   const d=document.createElement('div'); d.className='decor';
   const boom = seizoen==='winter' ? 'dennen' : 'boom';
@@ -409,40 +413,113 @@ const VERHALEN=[
   {nl:'Pip gaapt. Zijn oogjes vallen dicht.',ru:'Пип зевает. Глазки закрываются.',sfx:'gaap',s:()=>kamer('#59649F','#4B3E68',1)+bedje(120,340,380,'#FF8FB4','')+tikplek(zet(pipSVG({slaap:1,klas:'gaapt'}),500,240,290),'wieg')},
   {nl:'Welterusten, Pip. Welterusten, {name}.',ru:'Спокойной ночи, Пип. Спокойной ночи, {name}.',sfx:'zacht',s:()=>kamer('#454F86','#3E3459',1)+tikplek(bedje(170,320,560,'#FF8FB4',zet(pipSVG({slaap:1}),20,-36,124)),'wieg')+`<rect width="${W}" height="${H}" fill="#141A40" opacity=".22" pointer-events="none"/>`+sterren(0)}]}
 ];
+/* ---------- Bouwstenen voor de nieuwe verhalen ---------- */
+const BLOK=['#FF4B55','#2F8CFF','#FFD028','#3CC66B','#A45CFF'];
+const blok=(x,y,k,s,r)=>{ s=s||80; return `<g transform="translate(${x} ${y}) rotate(${r||0})"><rect x="${-s/2}" y="${-s}" width="${s}" height="${s}" rx="13" fill="${k}"/><rect x="${-s/2+9}" y="${-s+9}" width="${s-18}" height="${s*.26}" rx="9" fill="#fff" opacity=".3"/></g>`; };
+const toren=(x,y,n,s)=>Array.from({length:n},(_,i)=>blok(x+[0,6,-6,5,-3][i%5],y-i*(s||80),BLOK[i%5],s)).join('');
+const POT_A='<ellipse cx="0" cy="4" rx="96" ry="12" fill="rgba(20,30,60,.14)"/><path d="M-70-84q-8-82 70-82t70 82q-70-22-140 0z" fill="#2F8CFF"/><ellipse cx="0" cy="-78" rx="60" ry="14" fill="#1E5FA8"/>';
+const POT_V='<path d="M-74-74q74 26 148 0l-14 64q-60 20-120 0z" fill="#3FA7FF"/><path d="M-88-82q88 34 176 0 2 18-10 24-78 26-156 0-12-6-10-24z" fill="#8FCBFF"/>';
+const potje=(x,y,s,erin)=>`<g transform="translate(${x} ${y}) scale(${s||1})">${POT_A}${erin||''}${POT_V}</g>`;
+/* Een meubel uit het verstophuis, met iemand erin of erachter. Na een tik gaat het open. */
+const kiek=(id,x,y,s,wie,hoe)=>{ const p=PLEK.find(q=>q.id===id); return tikplek(`<g transform="translate(${x} ${y}) scale(${s})">${p.achter}<g class="erin ${hoe||'op'}">${wie}</g>${p.voor}</g>`,'kiek',x-150*s,y-200*s,300*s,200*s); };
+const dierIn=(k,b,dy)=>`<svg x="${-b/2}" y="${-b+(dy||0)}" width="${b}" height="${b}" viewBox="0 0 100 100" overflow="visible">${DIER[k]}</svg>`;
+const muisIn=(b,dy)=>zet(milaSVG(),-b/2,-b+(dy||0),b);
+const golven=(y,k,kl)=>`<path class="${kl}" d="M-200 ${y}${'q50-34 100 0t100 0'.repeat(8)}V640H-200z" fill="${k}"/>`;
+const hart=(x,y,s,d)=>`<path class="hartje" style="animation-delay:${d||0}s" transform="translate(${x} ${y}) scale(${s})" d="M0 12C-26-10-14-32 0-18 14-32 26-10 0 12z" fill="#FF5C7A"/>`;
+const buiten=()=>lucht('#8AD0FF','#E8F8FF')+wolk(130,110,1.3)+wolk(720,90,1.1)+heuvels('#84DB95','#66CC80');
+VERHALEN.push(
+ {id:'potje',kleur:'green',nl:'Pip op het potje',ru:'Пип и горшок',kaft:()=>`<g transform="translate(50 90) scale(.5)">${POT_A}${POT_V}</g>`,blz:[
+  {nl:'Pip bouwt een toren. Pip speelt zo fijn!',ru:'Пип строит башню. Как весело играть!',sfx:'klop',s:()=>kamer('#FFD9A8','#C98952')+tikplek(toren(640,540,4),'schud')+zet(pipSVG({blij:1}),260,300,250)},
+  {nl:'O jee. Pip wiebelt. Moet Pip plassen?',ru:'Ой-ой. Пип вертится. Пип хочет писать?',sfx:'boing',s:()=>kamer('#FFD9A8','#C98952')+toren(790,540,2)+tikplek(zet(pipSVG(),330,270,280,0,'moet'),'spring')+`<g class="zweef"><circle cx="600" cy="300" r="13" fill="#fff"/><circle cx="636" cy="258" r="21" fill="#fff"/><ellipse cx="742" cy="170" rx="130" ry="94" fill="#fff"/>${potje(742,232,.74)}</g>`},
+  {nl:'Rennen, Pip! Waar is het potje?',ru:'Беги, Пип! Где горшок?',sfx:'plop',s:()=>kamer('#BFE9E4','#8FB9C9')+tikplek(potje(760,540,1.15),'spring')+zet(pipSVG(),250,300,250,0,'aanloop')},
+  {nl:'Pip zit. Nu even wachten. Psss!',ru:'Пип сидит. Подождём немножко. Пс-с-с!',sfx:'plasje',s:()=>kamer('#BFE9E4','#8FB9C9')+tikplek(potje(500,545,1.5,zet(pipSVG(),-74,-184,148)),'wieg')+zet(milaSVG(),110,350,170)},
+  {nl:'Het is gelukt! Goed zo, Pip!',ru:'Получилось! Молодец, Пип!',sfx:'chime',s:()=>kamer('#BFE9E4','#8FB9C9')+`<g class="stralen2">${Array.from({length:12},(_,i)=>`<path d="M380 330L${(380+430*Math.cos(i*.524)).toFixed(0)} ${(330+430*Math.sin(i*.524)).toFixed(0)}" stroke="#fff" stroke-width="22" opacity=".35"/>`).join('')}</g>`+potje(760,545,1)+tikplek(zet(pipSVG({blij:1}),250,230,270,0,'hop'),'draai')+zet(milaSVG(),90,380,150)},
+  {nl:'Nu handen wassen met zeep. Klaar!',ru:'Теперь моем ручки с мылом. Готово!',sfx:'bubbel',s:()=>kamer('#BFE9E4','#8FB9C9')+zet(pipSVG({blij:1}),230,250,260)+`<path d="M560 300v-60q0-34 34-34h40v32" stroke="#B9C6D6" stroke-width="20" fill="none" stroke-linecap="round"/><path class="straal" d="M634 250v96" stroke="#8FD0FA" stroke-width="16" stroke-linecap="round"/><path d="M470 340h270l-26 92q-6 24-34 24H530q-28 0-34-24z" fill="#fff"/><path d="M462 330h286v22H462z" fill="#D6E4F0"/><rect x="574" y="456" width="62" height="110" fill="#E3ECF5"/>`+tikplek(`<g fill="#E9F7FF" stroke="#A9DCFF" stroke-width="4">${[[520,322,30],[566,300,24],[610,326,34],[668,308,26],[704,326,22]].map((b,i)=>`<circle class="sop" style="animation-delay:${-i*.5}s" cx="${b[0]}" cy="${b[1]}" r="${b[2]}"/>`).join('')}</g>`,'spring',470,230,280,130)}]},
+ {id:'boos',kleur:'red',nl:'Pip is boos',ru:'Пип сердится',kaft:()=>zet(pipSVG({boos:1}),10,8,80),blz:[
+  {nl:'Pip bouwt een toren. Hoog, hoger, hoogst!',ru:'Пип строит башню. Выше, выше, выше!',sfx:'klop',s:()=>kamer('#CFE3F7','#9AA9C9')+tikplek(toren(620,545,5,84),'schud')+zet(pipSVG({klas:'omhoog'}),250,310,240)},
+  {nl:'Boem! De toren valt om.',ru:'Бум! Башня упала.',sfx:'boem',s:()=>kamer('#CFE3F7','#9AA9C9')+tikplek([[470,552,-20],[590,560,12],[720,548,48],[840,558,-8],[660,480,24]].map((b,i)=>blok(b[0],b[1],BLOK[i],84,b[2])).join(''),'spring')+zet(pipSVG(),180,300,250)},
+  {nl:'Pip is boos. Stamp, stamp, stamp!',ru:'Пип сердится. Топ, топ, топ!',sfx:'stap',s:()=>kamer('#F2A9A0','#B9706A')+[[180,552,-20],[840,555,14],[760,480,40]].map((b,i)=>blok(b[0],b[1],BLOK[i+1],76,b[2])).join('')+tikplek(zet(pipSVG({boos:1}),330,190,340),'stamp')},
+  {nl:'Muis komt erbij. Adem in, adem uit.',ru:'Мышка рядом. Вдох и выдох.',sfx:'blaas',s:()=>kamer('#D8CDEB','#9C8BB8')+tikplek('<circle class="ademring" cx="460" cy="330" r="230" fill="#fff" opacity=".45"/>','adem2',230,100,460,440)+zet(pipSVG({boos:1}),330,270,240)+zet(milaSVG(),600,330,190)},
+  {nl:'Nog een keer. Adem in, en blaas maar!',ru:'Ещё разок. Вдох, и подуй!',sfx:'blaas',s:()=>buiten()+zet(pipSVG(),230,280,260)+tikplek(`<path d="M640 560q-14-120 0-220" stroke="#4BB462" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="640" cy="330" r="16" fill="#C9A36A"/>${Array.from({length:18},(_,i)=>{ const a=i*.349, x=Math.cos(a), y=Math.sin(a), r=i%2?74:52; return `<g class="pluis" style="--dx:${(180+i*16)}px;--dy:${(-90-(i*37)%170)}px;animation-delay:${(i%6)*.06}s"><path d="M${(640+x*16).toFixed(0)} ${(330+y*16).toFixed(0)}L${(640+x*r).toFixed(0)} ${(330+y*r).toFixed(0)}" stroke="#fff" stroke-width="4"/><circle cx="${(640+x*r).toFixed(0)}" cy="${(330+y*r).toFixed(0)}" r="13" fill="#fff"/></g>`; }).join('')}`,'blaas',540,220,200,340)},
+  {nl:'Samen bouwen ze een nieuwe toren. Hoera!',ru:'Вместе строят новую башню. Ура!',sfx:'chime',s:()=>kamer('#CFE3F7','#9AA9C9')+zet(brunoSVG(),650,210,290,330)+tikplek(toren(500,548,4,84)+`<path transform="translate(500 176) scale(1.5)" d="M0-24l7 15 16 2-12 11 3 17-14-9-14 9 3-17-12-11 16-2z" fill="#FFD028"/>`,'schud')+zet(pipSVG({blij:1}),210,310,230)+zet(milaSVG(),60,390,150)}]},
+ {id:'muis',kleur:'pink',nl:'Waar is Muis?',ru:'Где Мышка?',kaft:()=>zet(milaSVG(),12,10,76),blz:[
+  {nl:'Pip zoekt Muis. Muis, waar ben je?',ru:'Пип ищет Мышку. Мышка, где ты?',sfx:'plop',s:()=>buiten()+zet(dingSVG('boom'),720,170,260)+tikplek(zet(pipSVG({klas:'luistert'}),340,240,300),'spring')},
+  {nl:'Zit Muis in de doos? Klop, klop!',ru:'Мышка в коробке? Тук-тук!',na:{nl:'Nee! Een kat. Miauw!',ru:'Нет! Там кошка. Мяу!'},sfx:'klop',s:()=>kamer('#FFE2B8','#C98952')+kiek('box',600,545,2.3,dierIn('a_cat',88,-4))+zet(pipSVG(),150,310,230)},
+  {nl:'Zit Muis achter de boom? Klop, klop!',ru:'Мышка за деревом? Тук-тук!',na:{nl:'Nee! Een koe. Boe!',ru:'Нет! Там корова. Му-у!'},sfx:'klop',s:()=>buiten()+kiek('tree',610,560,1.55,dierIn('a_cow',120),'opzij')+zet(pipSVG(),130,320,230)},
+  {nl:'Zit Muis in de kast? Klop, klop!',ru:'Мышка в шкафу? Тук-тук!',na:{nl:'Nee! Een schaap. Bèèè!',ru:'Нет! Там овечка. Бе-е-е!'},sfx:'klop',s:()=>kamer('#D9E6FF','#8E9CC4')+kiek('closet',560,560,2.35,dierIn('a_sheep',92,-6),'stil')+zet(pipSVG(),130,320,230)},
+  {nl:'Zit Muis onder de tafel? Klop, klop!',ru:'Мышка под столом? Тук-тук!',na:{nl:'Ja! Daar is Muis!',ru:'Да! Вот она, Мышка!'},sfx:'klop',s:()=>kamer('#FFE2B8','#C98952')+kiek('table',600,560,2,muisIn(92),'stil')+zet(pipSVG(),110,320,230)},
+  {nl:'Kiekeboe! Nu zoekt Muis. Waar is Pip?',ru:'Ку-ку! Теперь ищет Мышка. Где Пип?',na:{nl:'Daar is Pip! Gevonden!',ru:'Вот и Пип! Нашли!'},sfx:'chime',s:()=>buiten()+kiek('bush',620,560,1.8,zet(pipSVG({blij:1}),-55,-112,110),'hoog')+zet(milaSVG(),140,330,220)}]},
+ {id:'oma',kleur:'yellow',nl:'Pip gaat naar oma',ru:'Пип едет к бабушке',kaft:()=>zet(pipSVG({oma:1}),12,12,76),blz:[
+  {nl:'Pip gaat naar oma. Dag, Muis! Dag, Beer!',ru:'Пип едет к бабушке. Пока, Мышка! Пока, Мишка!',sfx:'ting',s:()=>buiten()+tikplek(zet(brunoSVG(),650,190,300,340)+zet(milaSVG(),520,350,180),'spring')+zet(pipSVG({sjaal:1,blij:1}),170,290,250)},
+  {nl:'Eerst met de bus. Toet, toet!',ru:'Сначала на автобусе. Би-би!',sfx:'toet',s:()=>buiten()+'<rect y="500" width="1000" height="100" fill="#7C8596"/><path d="M0 550h1000" stroke="#fff" stroke-width="8" stroke-dasharray="60 46" class="wegstreep"/>'+tikplek(`<g class="hobbel"><rect x="210" y="190" width="580" height="280" rx="46" fill="#E5484D"/><rect x="210" y="384" width="580" height="34" fill="#fff" opacity=".85"/><g fill="#CDEBFF"><rect x="250" y="230" width="150" height="124" rx="18"/><rect x="424" y="230" width="150" height="124" rx="18"/><rect x="598" y="230" width="156" height="124" rx="18"/></g><svg x="424" y="230" width="150" height="124" viewBox="424 230 150 124">${zet(pipSVG({sjaal:1,blij:1}),434,240,130)}</svg><circle cx="772" cy="436" r="14" fill="#FFE48A"/></g>${[330,670].map(x=>`<g transform="translate(${x} 478)"><g class="wiel"><circle r="48" fill="#33334A"/><circle r="21" fill="#DDE6F2"/><path d="M0-40V40M-40 0H40" stroke="#5A5F78" stroke-width="6"/></g></g>`).join('')}`,'schud')},
+  {nl:'Dan met de trein. Tsjoek, tsjoek, tsjoek!',ru:'Потом на поезде. Чух-чух-чух!',sfx:'tsjoek',s:()=>buiten()+'<rect y="520" width="1000" height="80" fill="#B9A58C"/><path d="M0 524h1000" stroke="#6B7285" stroke-width="12"/>'+tikplek(`<g class="hobbel"><rect x="90" y="300" width="330" height="170" rx="24" fill="#3FA7FF"/><rect x="170" y="330" width="160" height="96" rx="16" fill="#E8F6FF"/><svg x="170" y="330" width="160" height="96" viewBox="170 330 160 96">${zet(pipSVG({sjaal:1,blij:1}),188,334,124)}</svg><rect x="420" y="440" width="40" height="14" fill="#33334A"/><rect x="460" y="330" width="380" height="140" rx="40" fill="#3CC66B"/><rect x="470" y="220" width="150" height="190" rx="20" fill="#2F9E57"/><rect x="500" y="250" width="90" height="74" rx="12" fill="#CDEBFF"/><rect x="730" y="236" width="50" height="100" rx="8" fill="#33334A"/><rect x="718" y="222" width="74" height="22" rx="8" fill="#5A5F78"/><circle cx="832" cy="392" r="18" fill="#FFE48A"/><g class="rook" fill="#fff" opacity=".9"><circle cx="755" cy="196" r="22"/><circle cx="755" cy="196" r="28"/><circle cx="755" cy="196" r="25"/></g></g>${[160,350,530,660,780].map(x=>`<g transform="translate(${x} 482)"><g class="wiel"><circle r="37" fill="#33334A"/><circle r="15" fill="#FFD028"/><path d="M0-30V30M-30 0H30" stroke="#5A5F78" stroke-width="5"/></g></g>`).join('')}`,'schud')},
+  {nl:'Nu met de boot. Op en neer, op en neer!',ru:'Теперь на кораблике. Вверх и вниз!',sfx:'plons',s:()=>lucht('#8AD0FF','#E8F8FF')+wolk(140,110,1.3)+zet(dingSVG('zon'),760,30,140)+golven(420,'#7CC4F2','golf1')+tikplek(`<g class="dobber"><path d="M500 390V120" stroke="#8A5636" stroke-width="16" stroke-linecap="round"/><path d="M514 130q170 60 200 210H514z" fill="#fff"/><path d="M488 160q-110 60-130 180h130z" fill="#FFD6E2"/>${zet(pipSVG({sjaal:1,blij:1}),330,290,150)}<path d="M270 392h470q-40 122-130 122H400q-90 0-130-122z" fill="#E5484D"/><path d="M270 392h470l-10 28H282z" fill="#fff" opacity=".8"/></g>`,'wieg')+golven(490,'#4FA8E4','golf2')},
+  {nl:'Daar is oma! Een dikke knuffel.',ru:'А вот и бабушка! Крепко обнимаемся.',sfx:'hart',s:()=>buiten()+`<path d="M640 330l170-130 170 130z" fill="#D9573F"/><rect x="664" y="326" width="292" height="210" fill="#F7E3C4"/><rect x="772" y="400" width="84" height="136" rx="10" fill="#8A5A38"/><circle cx="842" cy="470" r="7" fill="#FFE9A8"/>`+tikplek(zet(pipSVG({oma:1,blij:1}),330,210,310)+zet(pipSVG({sjaal:1,blij:1}),200,330,210)+hart(360,190,2,0)+hart(430,130,2.6,.5)+hart(300,120,1.6,1),'spring')},
+  {nl:'Oma bakt pannenkoeken. Smullen maar!',ru:'Бабушка печёт блинчики. Приятного аппетита!',sfx:'hap',s:()=>kamer('#FFE2B8','#C98952')+zet(pipSVG({oma:1,blij:1}),560,170,300)+zet(pipSVG({blij:1}),190,250,230)+'<rect x="100" y="452" width="800" height="36" rx="14" fill="#8A5636"/><path d="M170 486v114M830 486v114" stroke="#8A5636" stroke-width="28"/>'+tikplek(`<ellipse cx="480" cy="450" rx="130" ry="20" fill="#fff"/><ellipse cx="480" cy="446" rx="104" ry="13" fill="#DDE6F2"/>${[0,1,2,3,4].map(i=>`<ellipse cx="${480+(i%2?5:-4)}" cy="${434-i*15}" rx="92" ry="17" fill="${i%2?'#E9A94F':'#F4C06B'}"/><path d="M${392+(i%2?5:-4)} ${436-i*15}q88 28 176 0" stroke="#C98436" stroke-width="4" fill="none"/>`).join('')}<path d="M430 366q50-16 100 0 6 22-14 24-6 16-18 2-18 18-32 0-34 8-36-26z" fill="#C2314A"/>${[455,486,512].map((x,i)=>`<path class="damp" d="M${x} 340q-10-14 0-26t0-26" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" style="animation-delay:${-i*.6}s"/>`).join('')}`,'spring',360,300,240,160)}]}
+);
+/* Vragen voor als jij zelf voorleest: kort, open en om samen over te praten */
+const VRAAG={
+ regen:[['Wat hoor jij?','Что ты слышишь?'],['Ben jij wel eens nat?','А ты бываешь мокрая?'],['Welke kleur heeft de paraplu?','Какого цвета зонтик?'],['Zullen wij ook springen?','Попрыгаем тоже?'],['Waar is de zon?','Где солнышко?'],['Wijs eens iets roods aan.','Покажи что-нибудь красное.']],
+ appel:[['Waar is de appel?','Где яблоко?'],['Hoe spring jij?','Как ты прыгаешь?'],['Wie helpt Pip?','Кто помогает Пипу?'],['Is Beer groot of klein?','Мишка большой или маленький?'],['Wie zit er bovenop?','Кто на самом верху?'],['Met wie deel jij?','С кем ты делишься?']],
+ sneeuw:[['Wat valt er uit de lucht?','Что падает с неба?'],['Waar is de muts?','Где шапка?'],['Is de bal groot of klein?','Шар большой или маленький?'],['Wie maakt de grote bal?','Кто лепит большой шар?'],['Waar zit jouw neus?','А где твой носик?'],['Wat drink jij graag?','Что ты любишь пить?']],
+ slaap:[['Waar is de maan?','Где луна?'],['Ben jij moe?','А ты устала?'],['Zullen we fluisteren?','Будем говорить шёпотом?'],['Hoe snurkt Beer?','Как храпит Мишка?'],['Kun jij ook gapen?','Умеешь зевать?'],['Wie geef jij een kus?','Кого поцелуешь?']],
+ potje:[['Welke kleuren zie je?','Какие цвета ты видишь?'],['Wat moet Pip doen?','Что нужно Пипу?'],['Waar staat jouw potje?','А где твой горшок?'],['Hoe klinkt plassen?','Какой это звук?'],['Hoe juichen wij?','Как мы радуемся?'],['Hoe was jij je handen?','Как ты моешь ручки?']],
+ boos:[['Hoe hoog kun jij bouwen?','Какую башню построишь ты?'],['Wat is er gebeurd?','Что случилось?'],['Wanneer ben jij boos?','Когда ты сердишься?'],['Doen we mee? In, en uit.','Подышим вместе? Вдох, выдох.'],['Kun jij ook blazen?','Умеешь дуть?'],['Is Pip nu blij of boos?','Пип сейчас рад или сердится?']],
+ muis:[['Hoe roep jij Muis?','Как ты позовёшь Мышку?'],['Wat zit erin, denk je?','Как думаешь, кто там?'],['Wat zegt de koe?','Как говорит корова?'],['Wie zit er in de kast?','Кто сидит в шкафу?'],['Waar is Muis nu?','Где теперь Мышка?'],['Waar verstop jij je?','Где ты прячешься?']],
+ oma:[['Hoe zwaai jij?','Как ты машешь?'],['Wie zit er in de bus?','Кто в автобусе?'],['Hoe doet de trein?','Как делает поезд?'],['Wat zie je op het water?','Что ты видишь на воде?'],['Wie geef jij een knuffel?','Кого ты обнимешь?'],['Wat vind jij lekker?','Что ты любишь кушать?']]
+};
 function appelDecor(){ return lucht('#8AD0FF','#E8F8FF')+wolk(90,90,1.2)+wolk(790,120,1)+heuvels('#84DB95','#66CC80')+`<path d="M790 540q-14-190 16-330h60q24 150 14 330z" fill="#8A5A38"/><path d="M830 280q-120-40-240-120" stroke="#8A5A38" stroke-width="22" fill="none" stroke-linecap="round"/><g fill="#4BB462"><circle cx="840" cy="110" r="130"/><circle cx="710" cy="90" r="90"/><circle cx="960" cy="150" r="110"/></g><g fill="#5FCB78"><circle cx="800" cy="70" r="90"/><circle cx="620" cy="110" r="52"/><circle cx="910" cy="80" r="80"/></g>`; }
 function sneeuwDecor(){ return lucht('#8FB9E6','#E6F2FC')+wolk(120,100,1.5)+wolk(640,80,1.2)+heuvels('#fff','#EAF4FD'); }
-VERHALEN.forEach(v=>{ P['vt_'+v.id]={nl:v.nl,ru:v.ru}; v.blz.forEach((b,i)=>{ P['v_'+v.id+'_'+(i+1)]={nl:b.nl,ru:b.ru,tip:'Rustig voorlezen, met gevoel'}; }); });
-const verhaalKeys=v=>['vt_'+v.id,...v.blz.map((b,i)=>'v_'+v.id+'_'+(i+1))];
+VERHALEN.forEach(v=>{ P['vt_'+v.id]={nl:v.nl,ru:v.ru}; v.blz.forEach((b,i)=>{ P['v_'+v.id+'_'+(i+1)]={nl:b.nl,ru:b.ru,tip:'Rustig voorlezen, met gevoel'}; if(b.na) P['v_'+v.id+'_'+(i+1)+'n']={nl:b.na.nl,ru:b.na.ru,tip:'Verrast, dit komt na het openen'}; }); });
+const verhaalKeys=v=>['vt_'+v.id,...v.blz.flatMap((b,i)=>b.na?['v_'+v.id+'_'+(i+1),'v_'+v.id+'_'+(i+1)+'n']:['v_'+v.id+'_'+(i+1)])];
 
+/* Vier boeken per dag: het lievelingsboek, het slaapboek in de avond, en verder wat ze het minst hoorde */
+function dagBoeken(){
+  if((S.tegels||6)>=99) return VERHALEN; const ge=store.get('gelezen',{}), oud=store.get('dagboek',null), merk=today()+(isAvond()?'a':'d');
+  if(oud && oud.merk===merk){ const l=VERHALEN.filter(v=>oud.ids.includes(v.id)); if(l.length===4) return l; }
+  const uit=[], neem=v=>{ if(v && !uit.includes(v) && uit.length<4) uit.push(v); };
+  if(isAvond()) neem(VERHALEN.find(v=>v.id==='slaap'));
+  neem([...VERHALEN].filter(v=>(ge[v.id]||0)>2).sort((a,b)=>(ge[b.id]||0)-(ge[a.id]||0))[0]);
+  shuffle([...VERHALEN]).sort((a,b)=>(ge[a.id]||0)-(ge[b.id]||0)).forEach(neem);
+  store.set('dagboek',{merk,ids:uit.map(v=>v.id)}); return VERHALEN.filter(v=>uit.includes(v));
+}
 function verhalenKast(){
   const g=state.gid; stage.innerHTML=''; state.prompt=['t_story'];
-  const k=document.createElement('div'); k.className='kast'; const gelezen=store.get('gelezen',{});
-  VERHALEN.forEach(v=>{ const b=document.createElement('button'); b.type='button'; b.className='boekje '+v.kleur; b.innerHTML=`<svg viewBox="0 0 100 100" class="kaft">${v.kaft()}</svg><span></span>${gelezen[v.id]?'<i>★</i>':''}`;
+  const k=document.createElement('div'); k.className='kast'; const gelezen=store.get('gelezen',{}), boeken=dagBoeken(); k.dataset.n=boeken.length;
+  boeken.forEach(v=>{ const b=document.createElement('button'); b.type='button'; b.className='boekje '+v.kleur; b.innerHTML=`<svg viewBox="0 0 100 100" class="kaft">${v.kaft()}</svg><span></span>${gelezen[v.id]?'<i>★</i>':''}`;
     b.querySelector('span').textContent=txt('vt_'+v.id,S.lang); b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!alive(g)) return; ensureAC(); SFX.swish(); verhaal(v); }); k.appendChild(b); });
   stage.appendChild(k); later(sayPrompt,250);
 }
 function verhaal(v,na){
   const g=state.gid; stage.innerHTML=''; let i=-1, bezig=0;
   const w=document.createElement('div'); w.className='verhaal';
-  w.innerHTML=`<div class="lijst"><div class="toneel"></div></div><div class="vh-tekst"></div><div class="vh-balk"><button type="button" class="vh-nav vorige" aria-label="Vorige">‹</button><div class="stippen">${v.blz.map(()=>'<i></i>').join('')}</div><button type="button" class="vh-nav volgende" aria-label="Volgende">›</button></div>`;
-  const toneel=w.querySelector('.toneel'), tekst=w.querySelector('.vh-tekst'), next=w.querySelector('.volgende');
+  w.innerHTML=`<div class="lijst"><div class="toneel"></div></div><div class="vh-regel"><div class="vh-tekst"><span class="zin"></span><small class="vraag"></small></div><button type="button" class="vh-zelf"></button></div><div class="vh-balk"><button type="button" class="vh-nav vorige" aria-label="Vorige">‹</button><div class="stippen">${v.blz.map(()=>'<i></i>').join('')}</div><button type="button" class="vh-nav volgende" aria-label="Volgende">›</button></div>`;
+  const toneel=w.querySelector('.toneel'), tekst=w.querySelector('.zin'), vraag=w.querySelector('.vraag'), zelfKnop=w.querySelector('.vh-zelf'), next=w.querySelector('.volgende');
+  const spreek=k=>S.zelfLezen?Promise.resolve():say(k);
+  const zelfToon=()=>{ zelfKnop.innerHTML=S.zelfLezen?'<svg viewBox="0 0 48 48"><circle cx="17" cy="15" r="8" fill="#FF8FB4"/><path d="M3 42q0-16 14-16t14 16z" fill="#FF8FB4"/><circle cx="35" cy="22" r="6" fill="#FFC93C"/><path d="M25 42q0-12 10-12t10 12z" fill="#FFC93C"/></svg>':'<svg viewBox="0 0 48 48"><path d="M6 18h9l12-10v32L15 30H6z" fill="#3FA7FF"/><path d="M33 16q6 8 0 16M39 10q11 14 0 28" stroke="#3FA7FF" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'; zelfKnop.setAttribute('aria-label',S.zelfLezen?'Jij leest voor':'Pip leest voor');
+    const q=VRAAG[v.id]&&VRAAG[v.id][i]; vraag.textContent=S.zelfLezen&&q?q[S.lang==='ru'?1:0]:''; };
+  zelfKnop.addEventListener('click',()=>{ S.zelfLezen=!S.zelfLezen; saveS(); zelfToon(); if(S.zelfLezen) stopAudio(); else if(i>=0) say(state.prompt); toast(S.zelfLezen?'Jij leest voor. Onder de zin staat een vraag om samen over te praten.':'Pip leest voor.',3500); });
   const toon=d=>{ if(!alive(g)) return; const n=i+d; if(n<0){ if(!na) verhalenKast(); return; } if(n>=v.blz.length){ einde(); return; }
     i=n; const nr=++bezig, b=v.blz[i], oud=[...toneel.querySelectorAll('svg.vel')];
     const t=document.createElement('div'); t.innerHTML=`<svg class="vel ${d<0?'van-links':'van-rechts'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${b.s()}</svg>`; const vel=t.firstChild;
     oud.forEach((x,j)=>{ if(j<oud.length-1) x.remove(); else { x.classList.add('weg'); setTimeout(()=>x.remove(),420); } });
     toneel.appendChild(vel); tekst.textContent=txt('v_'+v.id+'_'+(i+1),S.lang); next.classList.remove('klop');
     w.querySelectorAll('.stippen i').forEach((s,j)=>s.classList.toggle('aan',j<=i));
-    w.querySelector('.vorige').style.visibility = na&&i===0 ? 'hidden' : 'visible'; state.prompt=['v_'+v.id+'_'+(i+1)];
-    vel.addEventListener('pointerdown',e=>{ e.preventDefault(); const el=e.target.closest('.tik'); if(!el||!alive(g)) return; ensureAC(); el.classList.remove('raak'); void el.getBoundingClientRect(); el.classList.add('raak','gedaan'); (VSFX[b.sfx]||SFX.pop)(); setTimeout(()=>el.classList.remove('raak'),1300); });
+    w.querySelector('.vorige').style.visibility = na&&i===0 ? 'hidden' : 'visible'; state.prompt=['v_'+v.id+'_'+(i+1)]; zelfToon();
+    vel.addEventListener('pointerdown',e=>{ e.preventDefault(); const el=e.target.closest('.tik'); if(!el||!alive(g)) return; ensureAC(); el.classList.remove('raak'); void el.getBoundingClientRect(); el.classList.add('raak','gedaan'); (VSFX[b.sfx]||SFX.pop)(); setTimeout(()=>el.classList.remove('raak'),1300);
+      if(b.na && el.classList.contains('kiek')){ const kk='v_'+v.id+'_'+(i+1)+'n', mij=nr; setTimeout(()=>{ if(!alive(g)||mij!==bezig) return; tekst.textContent=txt(kk,S.lang); spreek([kk]).then(()=>{ if(alive(g)&&mij===bezig) next.classList.add('klop'); }); },450); } });
     if(d) SFX.swish();
-    later(async()=>{ if(nr!==bezig) return; await say(state.prompt); if(!alive(g)||nr!==bezig) return; next.classList.add('klop'); vel.querySelectorAll('.tik:not(.gedaan)').forEach(x=>x.classList.add('lok')); },420);
+    later(async()=>{ if(nr!==bezig) return; await spreek(state.prompt); if(!alive(g)||nr!==bezig) return; if(!b.na) next.classList.add('klop'); vel.querySelectorAll('.tik:not(.gedaan)').forEach(x=>x.classList.add('lok')); },420);
   };
   const einde=()=>{ bezig++; const ge=store.get('gelezen',{}); ge[v.id]=(ge[v.id]||0)+1; store.set('gelezen',ge); addStar(next); w.remove(); if(na){ na(); return; } if(state.tijdOp){ eindeRitueel(true); return; }
     const e=document.createElement('div'); e.className='vh-einde'; e.innerHTML=`<div class="pip-slot big">${pipSVG({blij:1})}</div><div class="rij"><button type="button" class="round-btn groot nog" aria-label="Nog een keer">↻</button><button type="button" class="round-btn groot kiezen" aria-label="Ander boek">${ICON.book.replace(/#fff"/,'#3FA7FF"')}</button></div>`;
     stage.appendChild(e); const p=e.querySelector('.pip'); p.classList.add('cheer'); SFX.tada(); state.prompt=['v_einde']; later(sayPrompt,300);
     e.querySelector('.nog').addEventListener('click',()=>{ if(alive(g)) verhaal(v); }); e.querySelector('.kiezen').addEventListener('click',()=>{ if(alive(g)) verhalenKast(); }); };
   next.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); toon(1); }); w.querySelector('.vorige').addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); toon(-1); });
-  stage.appendChild(w); later(()=>say(['vt_'+v.id]).then(()=>{ if(alive(g) && i<0) toon(1); }),100); toneel.innerHTML=`<svg class="vel" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${v.blz[0].s()}</svg>`; tekst.textContent=txt('vt_'+v.id,S.lang);
+  /* Vegen bladert ook, zoals in een echt boek */
+  let vx=null, vy=0; toneel.addEventListener('pointerdown',e=>{ vx=e.clientX; vy=e.clientY; }); const veeg=e=>{ if(vx===null) return; const dx=e.clientX-vx, dy=e.clientY-vy; vx=null; if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.6){ if(dx>0 && i<=0) return; toon(dx<0?1:-1); } };
+  toneel.addEventListener('pointerup',veeg); toneel.addEventListener('pointercancel',()=>{ vx=null; });
+  zelfToon(); stage.appendChild(w); later(()=>spreek(['vt_'+v.id]).then(()=>{ if(alive(g) && i<0) toon(1); }),100); toneel.innerHTML=`<svg class="vel" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${v.blz[0].s()}</svg>`; tekst.textContent=txt('vt_'+v.id,S.lang);
 }
 function ruis(start,dur,freq,vol,naar){ if(!ac) return; const n=Math.floor(ac.sampleRate*dur), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
   const s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(), t=ac.currentTime+start; s.buffer=b; f.type='bandpass'; f.frequency.setValueAtTime(freq,t); if(naar) f.frequency.exponentialRampToValueAtTime(naar,t+dur); f.Q.value=1.1;
@@ -452,6 +529,7 @@ const VSFX={
   plons(){ ruis(0,.5,900,.6,300); tone(200,0,.2,'sine',.25,70); ruis(.22,.35,2200,.2,900); }, chime(){ SFX.chime(); }, boing(){ tone(180,0,.32,'sine',.22,620); }, ting(){ tone(1568,0,.7,'sine',.12); tone(2093,.12,.8,'sine',.08); },
   toonladder(){ [523,587,659,698,784,880,988,1047].forEach((f,i)=>tone(f,i*.09,.3,'triangle',.12)); }, stap(){ [0,.3].forEach(t=>{ tone(90,t,.2,'sine',.4,50); ruis(t,.1,200,.3); }); },
   hap(){ ruis(0,.09,2600,.5,900); ruis(.16,.08,2200,.4,800); ruis(.3,.07,2000,.3,800); }, rol(){ ruis(0,.6,500,.3,260); }, zacht(){ tone(523,0,.6,'sine',.09); tone(392,.3,.9,'sine',.08); },
+  klop(){ [0,.2,.4].forEach(t=>{ tone(210,t,.09,'sine',.3,120); ruis(t,.05,900,.2); }); }, boem(){ [0,.13,.24,.4].forEach((t,i)=>{ tone(150-i*18,t,.2,'sine',.32,60); ruis(t,.12,500,.35,200); }); }, plasje(){ for(let i=0;i<9;i++) tone(900+((i*7)%5)*130,i*.1,.09,'sine',.07,500); }, bubbel(){ [420,560,480,700,620].forEach((f,i)=>tone(f,i*.11,.1,'sine',.14,f*1.7)); }, blaas(){ ruis(0,1.5,500,.2,1100); }, toet(){ [0,.34].forEach(t=>{ tone(392,t,.24,'triangle',.2); tone(494,t,.24,'triangle',.14); }); }, tsjoek(){ for(let i=0;i<6;i++) ruis(i*.22,.13,i%2?700:1100,.3,300); }, hart(){ [523,659,784].forEach((f,i)=>tone(f,i*.16,.5,'sine',.11)); },
   snurk(){ ruis(0,.7,170,.9,110); tone(700,.85,.4,'sine',.05,1100); }, gaap(){ tone(420,0,.45,'sine',.1,620); tone(600,.45,.7,'sine',.08,260); }
 };
 
@@ -601,7 +679,7 @@ function muziekGame(){
 }
 
 const GROUPS = [
-  ['Algemeen',['hello','where','retry','praise1','praise2','praise3','great','count','bubble','drag','sort','draw','big','small','memory','fetch','found','turn','sayafter','whosays','biggest','smallest','seeN','howmany','give','thereare','drag2','whois','act_hug','act_couch','act_give','bq_see','bq_do','done']],
+  ['Algemeen',['hello','naam','thatis','where','retry','praise1','praise2','praise3','great','count','bubble','drag','sort','draw','big','small','memory','fetch','found','turn','sayafter','whosays','biggest','smallest','seeN','howmany','give','thereare','drag2','whois','act_hug','act_couch','act_give','bq_see','bq_do','done']],
   ['Opdracht en afsluiten',['m_intro','m_color','m_shape','m_count','m_animal','m_table','m_chair','m_jump','m_hug','e_moe','e_slaap']],
   ['Verstoppertje',['h_count','h_where','h_not','h_found','h_box','h_table','h_couch','h_bed','h_tree','h_bucket','h_bath','h_closet','h_bush','hp_box','hp_table','hp_couch','hp_bed','hp_tree','hp_bucket','hp_bath','hp_closet','hp_bush']],
   ['Figuur',['fig_snd','givefig','z_eat','z_sleep','z_wash','z_drink','z_hug','z_dress','z_thanks']],
@@ -697,7 +775,7 @@ let STARS = store.get('stars',0);
 const state = {gid:0, timers:[], prompt:[], intro:null, sessionStart:0, sessionStars:0, done:false, game:null, greeted:false, sessionPracticed:{}, warned:{}};
 let PHOTOS=[], FIGS=[]; const PHOTO_URL=new Map();
 
-function txt(k,lang){ if(k.startsWith('verhaal_')) return ''; if(k.startsWith('photo_')){ const p=PHOTOS.find(x=>'photo_'+x.id===k); return p ? (p[lang]||p.nl||p.ru||'') : ''; } const e=P[k]; if(!e) return ''; return (e[lang]||'').replace(S.child?'{name}':/,? \{name\}/, (lang==='ru'&&S.childRu)||S.child||''); }
+function txt(k,lang){ if(k.startsWith('verhaal_')) return ''; if(k.startsWith('photo_')){ const p=PHOTOS.find(x=>'photo_'+x.id===k); return p ? (p[lang]||p.nl||p.ru||'') : ''; } const e=P[k]; if(!e) return ''; return (e[lang]||'').replace(S.child?'{name}':/,? \{name\}/, (lang==='ru'&&S.childRu)||S.child||'').replace('{name}',''); }
 /* Eenmalige overstap naar voortgang per taal: oude losse sleutels naar beide talen kopieren */
 if(!store.get('statsV2',false)){
   const oud=Object.entries(STATS).filter(([k])=>!k.includes('|'));
@@ -715,22 +793,29 @@ function stat(key,ok){ const id=sk(key); const s=STATS[id]||(STATS[id]={ok:0,mis
 /* ---------- IndexedDB voor opnames ---------- */
 const clips = new Map();
 let dbP=null;
-function db(){ if(!dbP){ dbP=new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('opslag reageert niet')),10000); const r=indexedDB.open('pip-stemmen',5); r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('ai')) d.createObjectStore('ai'); if(!d.objectStoreNames.contains('art')) d.createObjectStore('art',{keyPath:'id'}); if(!d.objectStoreNames.contains('clips')) d.createObjectStore('clips'); if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos',{keyPath:'id'}); if(!d.objectStoreNames.contains('kid')) d.createObjectStore('kid',{keyPath:'id'}); }; r.onsuccess=()=>{ clearTimeout(t); const d=r.result; d.onversionchange=()=>{ d.close(); dbP=null; }; d.onclose=()=>{ dbP=null; }; res(d); }; r.onerror=()=>{ clearTimeout(t); rej(r.error); }; }); dbP.catch(()=>{ dbP=null; }); } return dbP; }
+function db(){ if(!dbP){ dbP=new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('opslag reageert niet')),10000); const r=indexedDB.open('pip-stemmen',6); r.onupgradeneeded=()=>{ const d=r.result; ['ai','basis'].forEach(n=>{ if(!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); if(!d.objectStoreNames.contains('art')) d.createObjectStore('art',{keyPath:'id'}); if(!d.objectStoreNames.contains('clips')) d.createObjectStore('clips'); if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos',{keyPath:'id'}); if(!d.objectStoreNames.contains('kid')) d.createObjectStore('kid',{keyPath:'id'}); }; r.onsuccess=()=>{ clearTimeout(t); const d=r.result; d.onversionchange=()=>{ d.close(); dbP=null; }; d.onclose=()=>{ dbP=null; }; res(d); }; r.onerror=()=>{ clearTimeout(t); rej(r.error); }; }); dbP.catch(()=>{ dbP=null; }); } return dbP; }
 function tx(mode,fn,name='clips'){ return db().then(d=>new Promise((res,rej)=>{ const t=d.transaction(name,mode); fn(t.objectStore(name)); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); })); }
 /* AI-stem: gemaakt uit de eigen stem van een ouder. Eigen opnames gaan altijd voor. */
 const AI=new Map(); const aiAan=()=>S.aiStem!==false;
-async function loadAi(){ try{ await tx('readonly',st=>{ const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ AI.set(c.key,c.value); c.continue(); } }; },'ai'); }catch(e){ console.warn('ai',e); } }
-async function syncAi(){
+/* Ingebouwde stem: door de computer gemaakt, zit bij de app en heeft geen stem van een echt persoon nodig */
+const BASIS=new Map(); const basisAan=()=>S.basisStem!==false;
+async function laadLaag(M,opslag){ try{ await tx('readonly',st=>{ const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ M.set(c.key,c.value); c.continue(); } }; },opslag); }catch(e){ console.warn(opslag,e); } }
+const loadAi=()=>Promise.all([laadLaag(AI,'ai'),laadLaag(BASIS,'basis')]);
+async function syncLaag(bestand,soort,M,opslag,merkNaam,opMaat){
   try{
-    const kop=await fetch('ai-stem.json',{method:'HEAD',cache:'no-store'}); if(!kop.ok) return;
-    const merk=(kop.headers.get('etag')||kop.headers.get('last-modified')||'')+'|'+(kop.headers.get('content-length')||''); if(merk!=='|' && merk===store.get('aiMerk','') && AI.size) return;
-    const r=await fetch('ai-stem.json',{cache:'no-cache'}); if(!r.ok) return; const j=await r.json(); if(!j||j.app!=='pip-leerapp'||j.kind!=='ai'||!j.clips) return;
+    const kop=await fetch(bestand,{method:'HEAD',cache:'no-store'}); if(!kop.ok) return;
+    const merk=(opMaat?'':kop.headers.get('etag')||kop.headers.get('last-modified')||'')+'|'+(kop.headers.get('content-length')||''); if(merk!=='|' && merk===store.get(merkNaam,'') && M.size) return;
+    const r=await fetch(bestand,{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); if(!j||j.app!=='pip-leerapp'||j.kind!==soort||!j.clips) return;
     const nieuw=[]; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k) && typeof v==='string') try{ nieuw.push([k,dataURLToBlob(v)]); }catch(e){}
-    if(!nieuw.length) return; await tx('readwrite',st=>{ st.clear(); nieuw.forEach(([k,b])=>st.put(b,k)); },'ai'); AI.clear(); nieuw.forEach(([k,b])=>AI.set(k,b)); store.set('aiMerk',merk); askPersist();
-  }catch(e){ console.warn('ai',e); }
+    if(!nieuw.length) return; const hou=[...M].filter(([k])=>k.endsWith(':naam')&&!nieuw.some(n=>n[0]===k));
+    await tx('readwrite',st=>{ st.clear(); [...hou,...nieuw].forEach(([k,b])=>st.put(b,k)); },opslag); M.clear(); [...hou,...nieuw].forEach(([k,b])=>M.set(k,b)); store.set(merkNaam,merk); askPersist();
+  }catch(e){ console.warn(soort,e); }
 }
+const syncAi=()=>syncLaag('ai-stem.json','ai',AI,'ai','aiMerk'), syncBasis=()=>syncLaag('stem-basis.json','basis',BASIS,'basis','basisMerk',true);
+/* Volgorde: eigen opname, AI-stem van een ouder, ingebouwde stem, en pas daarna de stem van het apparaat */
+const clipVan=id=>clips.get(id)||(aiAan()?AI.get(id):null)||(basisAan()?BASIS.get(id):null);
 async function loadClips(){ try{ await tx('readonly',st=>{ const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ clips.set(c.key,c.value); c.continue(); } }; }); }catch(e){ console.warn('opslag',e); } }
-function stempel(naam,id){ const t=store.get(naam,{}); t[id]=Date.now(); store.set(naam,t); }
+function stempel(naam,id){ const t=store.get(naam,{}); t[id]=Date.now(); store.set(naam,t); if(naam==='recTime') opsPlan(3000); }
 async function putClip(id,blob,local){ await tx('readwrite',st=>st.put(blob,id)); clips.set(id,blob); if(local) stempel('recTime',id); }
 /* Gewist blijft gewist: het tijdstempel houdt een oudere kopie uit stemmen.json tegen */
 async function delClip(id){ if(clips.has(id)) stempel('recTime',id); clips.delete(id); try{ await tx('readwrite',st=>st.delete(id)); }catch(e){} }
@@ -742,7 +827,7 @@ function rebuildLinks(){ LINK.clear(); PHOTOS.forEach(p=>{ if(p.link) LINK.set(p
 function imgOrNull(key){ const p=LINK.get(key); return p?`<img class="ph" alt="" src="${photoURL(p)}">`:null; }
 function photoURL(p){ let u=PHOTO_URL.get(p.id); if(!u){ u=URL.createObjectURL(p.blob); PHOTO_URL.set(p.id,u); } return u; }
 const isPhotoKey = k=>/^(photo|verhaal)_[a-z0-9]{4,24}$/.test(k);
-const validClipKey = k=>{ const m=/^(nl|ru):([a-z0-9_]+)$/.exec(k); return !!m && (Object.prototype.hasOwnProperty.call(P,m[2]) || isPhotoKey(m[2])); };
+const validClipKey = k=>{ const m=/^(nl|ru):([A-Za-z0-9_]+)$/.exec(k); return !!m && (Object.prototype.hasOwnProperty.call(P,m[2]) || isPhotoKey(m[2])); };
 const KID=new Map();
 async function loadKid(){ try{ await tx('readonly',st=>{ const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ KID.set(c.value.id,c.value); c.continue(); } }; },'kid'); }catch(e){} }
 async function putKid(id,blob,label){ const rec={id,blob,label,at:Date.now()}; KID.set(id,rec); try{ await tx('readwrite',st=>st.put(rec),'kid'); }catch(e){}
@@ -776,7 +861,8 @@ const SFX = {
 let token=0, curAudio=null;
 function stopAudio(){ token++; pipPraat(false); try{ if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }catch(e){} if(curAudio){ try{ curAudio.pause(); }catch(e){} curAudio=null; } }
 async function say(keys,lang){ stopAudio(); const t=token; lang=lang||S.lang; for(const k of keys){ if(t!==token) return; await playKey(k,lang); } if(t===token) pipPraat(false); }
-function playKey(k,lang){ const b=clips.get(lang+':'+k)||(aiAan()?AI.get(lang+':'+k):null); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
+async function metNaam(b,lang){ const t=token; await playBlob(b); const n=clipVan(lang+':naam'); if(n && t===token) await playBlob(n); }
+function playKey(k,lang){ const id=lang+':'+k, b=clipVan(id); if(b && b===BASIS.get(id) && k!=='naam' && P[k] && P[k].nl.includes('{name}')) return metNaam(b,lang); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
 function playBlob(blob){
   return new Promise(res=>{
     const url=URL.createObjectURL(blob), a=new Audio(url); curAudio=a; let done=false;
@@ -814,7 +900,7 @@ async function speak(text,lang,prive){
   const v=pickVoice(lang);
   /* Een online stem stuurt de tekst naar Google of Microsoft. Namen gaan daar niet heen, tenzij je die stem zelf kiest. */
   if(prive && v && !v.localService && S.voice[lang]!==v.voiceURI){
-    if(prive==='naam') [S.child,S.childRu].filter(Boolean).forEach(n=>{ text=text.split(', '+n).join('').split(' '+n).join(''); });
+    if(prive==='naam') [S.child,S.childRu].filter(Boolean).forEach(n=>{ text=text.split(', '+n).join('').split(' '+n).join('').split(n).join(''); });
     else { if(!state.warned['on'+lang]){ state.warned['on'+lang]=true; toast('Voor ouders: de naam bij deze foto wordt niet voorgelezen, omdat dit apparaat alleen een online stem heeft. Neem de naam zelf op bij Foto\'s.'); } return; }
   }
   if(!v && voices.length){ noVoiceWarn(lang); return; }   // er zijn stemmen, maar niet in deze taal
@@ -897,7 +983,7 @@ function show(id){
 }
 function later(fn,ms){ const g=state.gid; state.timers.push(setTimeout(()=>{ if(g===state.gid) fn(); },ms)); }
 const alive = g=>g===state.gid;
-function endGame(){ state.gid++; if(state.opname){ state.opname.cancel(); state.opname=null; } if(state.opruimen){ state.opruimen(); state.opruimen=null; } $('#celebrate').hidden=true; state.timers.forEach(clearTimeout); state.timers=[]; stage.innerHTML=''; stage.onpointerdown=null; stopAudio(); state.game=null; }
+function endGame(){ clearTimeout(hulpT); state.gid++; if(state.opname){ state.opname.cancel(); state.opname=null; } if(state.opruimen){ state.opruimen(); state.opruimen=null; } $('#celebrate').hidden=true; state.timers.forEach(clearTimeout); state.timers=[]; stage.innerHTML=''; stage.onpointerdown=null; stopAudio(); state.game=null; }
 function sayPrompt(){ const k = state.intro ? [state.intro,...state.prompt] : state.prompt; state.intro=null; return say(k); }
 
 const TILES = [
@@ -945,23 +1031,54 @@ function dagKeuze(){
   store.set('dagvorig',bew&&bew.games||[]); store.set('dagkeuze',{merk,games:uit.map(t=>t.game)});
   return alle.filter(t=>uit.includes(t));
 }
+let golfAan=false;
+function golf(el,na){
+  if(golfAan) return; const r=el.getBoundingClientRect(); if(!r.width || !el.animate || matchMedia('(prefers-reduced-motion:reduce)').matches){ na(); return; }
+  golfAan=true; const x=r.left+r.width/2, y=r.top+r.height/2, d=document.createElement('div'), R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))*2;
+  d.className='golf'; d.style.cssText=`left:${x-R/2}px;top:${y-R/2}px;width:${R}px;height:${R}px;background:${getComputedStyle(el).backgroundColor}`; document.body.appendChild(d);
+  d.animate([{transform:`scale(${(r.width/R*.7).toFixed(3)})`,opacity:.9},{transform:'scale(1)',opacity:1}],{duration:340,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'});
+  setTimeout(()=>{ golfAan=false; na(); d.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'}); setTimeout(()=>d.remove(),320); },340);
+}
+/* Een tik start pas bij het loslaten, zodat een veeg nooit per ongeluk een spel opent */
+function tikVeilig(el,fn){ let p=null; el.addEventListener('pointerdown',e=>{ p=[e.clientX,e.clientY]; el.classList.add('druk'); }); const los=()=>{ p=null; el.classList.remove('druk'); };
+  el.addEventListener('pointerup',e=>{ const q=p; los(); if(q && Math.hypot(e.clientX-q[0],e.clientY-q[1])<28) fn(); }); ['pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,los)); el.addEventListener('click',e=>{ if(e.detail===0 && e.isTrusted) fn(); }); el.addEventListener('contextmenu',e=>e.preventDefault()); }
+function maakBlader(schuif,aantal){
+  let w=$('#blader'); if(!w){ const vak=document.createElement('div'); vak.className='schuif-vak'; schuif.parentNode.insertBefore(vak,schuif); w=document.createElement('div'); w.id='blader'; w.innerHTML='<button type="button" class="bl-pijl terug"><svg viewBox="0 0 48 48"><path d="M30 10L16 24l14 14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="bl-stip"></div><button type="button" class="bl-pijl verder"><svg viewBox="0 0 48 48"><path d="M18 10l14 14-14 14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'; vak.append(schuif,w);
+    const ga=d=>{ ensureAC(); const n=+w.dataset.n, i=Math.max(0,Math.min(n-1,(state.blad||0)+d)); if(i!==state.blad) SFX.swish(); state.blad=i; bladStand(schuif); };
+    w.querySelector('.terug').addEventListener('pointerdown',e=>{ e.preventDefault(); ga(-1); }); w.querySelector('.verder').addEventListener('pointerdown',e=>{ e.preventDefault(); ga(1); });
+    /* Eigen schuif: volgt de vinger of muis, en een korte veeg is al genoeg voor een kleine hand */
+    let s=null; const baan=()=>schuif.firstChild;
+    schuif.addEventListener('pointerdown',e=>{ if(+w.dataset.n>1 && !s) s={id:e.pointerId,x:e.clientX,y:e.clientY,aan:false,dx:0}; });
+    schuif.addEventListener('pointermove',e=>{ if(!s||e.pointerId!==s.id) return; s.dx=e.clientX-s.x; if(!s.aan){ if(Math.abs(s.dx)<16||Math.abs(s.dx)<Math.abs(e.clientY-s.y)) return; s.aan=true; try{ schuif.setPointerCapture(e.pointerId); }catch(x){} baan().style.transition='none'; }
+      const i=state.blad||0, rand=(s.dx>0&&i===0)||(s.dx<0&&i>=+w.dataset.n-1); baan().style.transform=`translateX(calc(${-100*i}% + ${(s.dx*(rand?.25:1)).toFixed(0)}px))`; });
+    const los=e=>{ if(!s||e.pointerId!==s.id) return; const q=s; s=null; if(!q.aan) return; baan().style.transition=''; if(e.type==='pointerup'&&Math.abs(q.dx)>45) ga(q.dx<0?1:-1); else bladStand(schuif); };
+    ['pointerup','pointercancel'].forEach(t=>schuif.addEventListener(t,los)); schuif.addEventListener('dragstart',e=>e.preventDefault());
+  }
+  state.blad=Math.min(state.blad||0,aantal-1); w.dataset.n=aantal; w.hidden=aantal<2; w.querySelector('.bl-stip').innerHTML=Array.from({length:aantal},(_,i)=>i?'<i></i>':'<b>★</b>').join(''); w.querySelector('.terug').setAttribute('aria-label','Vorige spellen'); w.querySelector('.verder').setAttribute('aria-label','Meer spellen'); bladStand(schuif);
+}
+function bladStand(schuif){ const w=$('#blader'), n=+w.dataset.n, i=state.blad||0; schuif.firstChild.style.transform=`translateX(${-100*i}%)`; [...schuif.firstChild.children].forEach((x,j)=>{ x.inert=j!==i; });
+  [...w.querySelector('.bl-stip').children].forEach((x,j)=>x.classList.toggle('aan',j===i)); w.querySelector('.terug').classList.toggle('weg',i===0); w.querySelector('.verder').classList.toggle('weg',i>=n-1); }
 function goHome(){
   if(state.ritueel){ slaapScherm(); return; }
   if(state.reloadNaSpel){ location.reload(); return; }
   endGame(); state.playlist=null;
   if(state.tijdOp){ eindeRitueel(); return; }
-  const tiles=$('#tiles'), lijst=dagKeuze(); tiles.innerHTML='';
+  /* Blad 1 is de keuze van vandaag, daarna volgen alle andere spellen. Vegen of de grote pijlen. */
+  const schuif=$('#tiles'), dag=dagKeuze(), max=S.tegels||6, rest=TILES.filter(t=>t.game!=='pip' && kanSpel(t) && !dag.includes(t)), bladen=[dag]; for(let i=0;i<rest.length;i+=max) bladen.push(rest.slice(i,i+max));
+  const n=dag.length; schuif.className='schuif'; schuif.innerHTML='<div class="baan"></div>'; const baan=schuif.firstChild;
+  bladen.forEach(lijst=>{ const blad=document.createElement('div'), tiles=document.createElement('div'); blad.className='spelblad'; tiles.className='tiles'; blad.appendChild(tiles); baan.appendChild(blad);
   lijst.forEach(t=>{
     const b=document.createElement('button'), naam=txt(t.key,S.lang); b.className='tile '+soort(t.game); b.dataset.game=t.game;
     b.innerHTML='<span class="plaat">'+(t.fig?figImg('tile-fig'):t.icon||`<span class="emo">${t.emo}</span>`)+'</span><span class="lb"></span>';
     b.querySelector('.lb').textContent=naam; b.querySelector('.lb').style.setProperty('--f',Math.min(.13,1.25/Math.max(...naam.split(' ').map(w=>w.length))).toFixed(3));
     b.setAttribute('aria-label',naam);
-    b.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); startGame(t.game,t.key); });
+    tikVeilig(b,()=>{ ensureAC(); SFX.plak(); golf(b,()=>startGame(t.game,t.key)); });
     tiles.appendChild(b);
   });
-  const n=tiles.children.length; tiles.dataset.n=n<=4?4:n<=6?6:'veel';
-  tiles.style.setProperty('--tw', n<=4?'min(33vmin,290px)':n<=6?'min(29vmin,250px)':n<=9?'min(21vmin,172px)':n<=12?'min(18vmin,150px)':'min(16vmin,134px)');
-  let k=$('#pipkies'); if(!k){ k=document.createElement('button'); k.id='pipkies'; k.type='button'; k.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9l24 15-24 15z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><span></span>'; k.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); startGame('pip','t_pip'); }); const h=$('#pip-home'), w=document.createElement('div'); w.className='pip-hoek'; h.parentNode.insertBefore(w,h); w.append(h,k); }
+  tiles.dataset.n=n<=4?4:n<=6?6:'veel';
+  tiles.style.setProperty('--tw', n<=4?'min(33vmin,290px)':n<=6?'min(29vmin,250px)':n<=9?'min(21vmin,172px)':n<=12?'min(18vmin,150px)':'min(16vmin,134px)'); });
+  maakBlader(schuif,bladen.length);
+  let k=$('#pipkies'); if(!k){ k=document.createElement('button'); k.id='pipkies'; k.type='button'; k.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9l24 15-24 15z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><span></span>'; k.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); SFX.plak(); golf(k,()=>startGame('pip','t_pip')); }); const h=$('#pip-home'), w=document.createElement('div'); w.className='pip-hoek'; h.parentNode.insertBefore(w,h); w.append(h,k); }
   k.lastChild.textContent=txt('t_pip',S.lang); k.setAttribute('aria-label',txt('t_pip',S.lang));
   pipIn('#pip-home'); show('s-home');
   if(!state.greeted){ state.greeted=true; pipDo('#pip-home','wave'); say(['hello']); }
@@ -996,6 +1113,9 @@ function weightedPick(pool,last){
   scored.sort((a,b)=>a.box-b.box || b.over-a.over);
   return pick(scored.slice(0,Math.min(3,scored.length))).x;
 }
+/* Blijft ze stil, dan herhaalt Pip de vraag. Helpt dat niet, dan licht het goede antwoord zacht op. */
+let hulpT=0, hulpN=0;
+function hulp(doel){ clearTimeout(hulpT); const g=state.gid; hulpT=setTimeout(()=>{ if(!alive(g)||!doel||!doel.isConnected||document.hidden||!$('#parent').hidden) return; hulpN++; if(hulpN>=2) doel.classList.add('hint'); sayPrompt(); pipDo('#pip-game','wave'); if(hulpN<2) hulp(doel); },hulpN?9000:10000); }
 function choiceRound(cfg,next){
   const g=state.gid, a=adapt(cfg.id,cfg.min);
   stage.innerHTML='';
@@ -1005,14 +1125,14 @@ function choiceRound(cfg,next){
   const ctx=cfg.ctx?cfg.ctx():{};
   if(cfg.scene) stage.appendChild(cfg.scene(target,ctx));
   const wrap=document.createElement('div'); wrap.className='options'; wrap.dataset.n=items.length;
-  let misses=0, locked=false, targetEl=null;
+  let misses=0, locked=false, targetEl=null; hulpN=0;
   items.forEach(it=>{
     const el=document.createElement('button'); el.className='opt'; cfg.render(it,el,ctx);
     if(it===target) targetEl=el;
     el.addEventListener('pointerdown',e=>{
       e.preventDefault(); if(locked||!alive(g)) return; ensureAC();
       if(it===target){
-        locked=true; stat(target.key,misses===0);
+        locked=true; clearTimeout(hulpT); stat(target.key,misses===0);
         el.classList.remove('hint'); el.classList.add('right'); SFX.chime(); burst(el); addStar(el); pipDo('#pip-game','cheer');
         if(misses===0){ a.streak++; if(a.streak>=3 && a.n<cfg.max){ a.n++; a.streak=0; } }
         store.set('adapt',ADAPT);
@@ -1025,14 +1145,14 @@ function choiceRound(cfg,next){
         el.classList.remove('wobble'); void el.offsetWidth; el.classList.add('wobble'); SFX.boing(); pipDo('#pip-game','think');
         if(misses===2 && a.n>cfg.min){ a.n--; store.set('adapt',ADAPT); }
         if(misses>=2 && targetEl) targetEl.classList.add('hint');
-        say(['retry',...state.prompt]);
+        const naam=cfg.noem&&cfg.reward(it)[0]; el.classList.add('fout'); setTimeout(()=>el.classList.remove('fout'),2600); hulp(targetEl); say(naam?['thatis',naam,...state.prompt]:['retry',...state.prompt]);
       }
     });
     wrap.appendChild(el);
   });
   stage.appendChild(wrap);
   state.prompt=cfg.prompt ? cfg.prompt(target) : ['where',target.key];
-  later(sayPrompt,250);
+  later(sayPrompt,250); hulp(targetEl);
 }
 function loop(roundFns){
   const g=state.gid; let i=0, wins=0;
@@ -1057,25 +1177,25 @@ const KLEUR_DING={
   beker:c=>`<svg viewBox="0 0 100 100"><path d="M22 24h48l-6 62H28z" fill="${c.hex}" stroke="${c.d}" stroke-width="3" stroke-linejoin="round"/><path d="M70 36c16 0 16 26 0 26" stroke="${c.d}" stroke-width="7" fill="none"/><rect x="18" y="18" width="56" height="9" rx="4" fill="${c.d}"/></svg>`,
   vis:c=>`<svg viewBox="0 0 100 100"><path d="M14 50c14-22 44-26 62 0-18 26-48 22-62 0z" fill="${c.hex}" stroke="${c.d}" stroke-width="3"/><path d="M74 50l18-16v32z" fill="${c.hex}" stroke="${c.d}" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="46" r="4.5" fill="#33334A"/></svg>`
 };
-const CFG_COLORS={id:'colors',min:2,max:6,
+const CFG_COLORS={id:'colors',noem:true,min:2,max:6,
   ctx:()=>({ding:pick(Object.keys(KLEUR_DING))}),
   render:(c,el,ctx)=>{ const im=imgOrNull(c.key); if(im){ el.innerHTML=im; } else { el.classList.add('plain'); el.innerHTML=KLEUR_DING[ctx.ding](c); } el.setAttribute('aria-label',P[c.key].nl); },
   onRight:el=>{ setTimeout(()=>el.classList.add('fly'),250); },
   reward:c=>[c.key]};
 /* ---------- Vormen ---------- */
-const CFG_SHAPES={id:'shapes',pool:SHAPES,min:2,max:5,
+const CFG_SHAPES={id:'shapes',noem:true,pool:SHAPES,min:2,max:5,
   ctx:()=>{ const c=pick(COLORS.filter(c=>c.key!=='c_black')); return c; },
   render:(s,el,c)=>{ el.innerHTML=imgOrNull(s.key)||shapeSVG(s.key,c.hex,c.d); },
   reward:s=>[s.key]};
 const VORM_DING={s_circle:['⚽','🍪','🕐','🍩'],s_square:['🎁','🧇','🖼️','🔲'],s_triangle:['🍕','⛺','🔺','🧀'],s_star:['⭐','🌟','✴️'],s_heart:['❤️','💝','💗']};
-const CFG_SHAPE_OBJ={id:'shapes',pool:SHAPES,min:2,max:5,
+const CFG_SHAPE_OBJ={id:'shapes',noem:true,pool:SHAPES,min:2,max:5,
   render:(x,el)=>{ el.innerHTML=imgOrNull(x.key)||`<span class="emo">${pick(VORM_DING[x.key])}</span>`; },
   reward:x=>[x.key]};
 /* ---------- Dieren ---------- */
-const CFG_ANIMALS={id:'animals',pool:ANIMALS,min:2,max:6,
+const CFG_ANIMALS={id:'animals',noem:true,pool:ANIMALS,min:2,max:6,
   render:(a,el)=>{ el.innerHTML=imgOrNull(a.key)||dierSVG(a.key); },
   reward:a=>[a.key,a.key+'_snd']};
-const CFG_ANIMAL_SND={id:'animals',min:2,max:4,pool:ANIMALS.map(a=>({key:'snd_'+a.key,a})),
+const CFG_ANIMAL_SND={id:'animals',noem:true,min:2,max:4,pool:ANIMALS.map(a=>({key:'snd_'+a.key,a})),
   render:(it,el)=>{ el.innerHTML=imgOrNull(it.a.key)||dierSVG(it.a.key); },
   prompt:t=>[t.a.key+'_snd','whosays'],
   reward:t=>[t.a.key]};
@@ -1093,7 +1213,7 @@ const CFG_SIZE={id:'size',pool:[{key:'big'},{key:'small'}],min:2,max:2,
   render:(it,el,ctx)=>{ el.classList.add('plain'); const sz = it.key==='big' ? 'min(27vmin,210px)' : 'min(10vmin,76px)'; el.innerHTML=`<span class="emo" style="font-size:${sz}">${ctx.e}</span>`; },
   prompt:t=>[t.key], reward:()=>[]};
 /* ---------- Eigen foto's ---------- */
-const CFG_PHOTOS={id:'photos',min:2,max:4,
+const CFG_PHOTOS={id:'photos',noem:true,min:2,max:4,
   render:(it,el)=>{ el.innerHTML=`<img class="ph" alt="" src="${photoURL(it.p)}">`; },
   reward:it=>[it.key]};
 /* ---------- Verzorgen: het figuur heeft iets nodig, zij kiest wat helpt ---------- */
@@ -1115,7 +1235,7 @@ const CFG_ZORG={id:'zorg',min:2,max:4,noFig:true,
     setTimeout(()=>{ sc.classList.remove('vies','koud'); sc.classList.add('blij'); sc.querySelector('.zorg-wolk').textContent='😊'; },600); },
   reward:()=>['z_thanks','fig_snd']};
 /* ---------- Tegenstellingen ---------- */
-const CFG_OPP={id:'opp',pool:[],min:2,max:2,
+const CFG_OPP={id:'opp',noem:true,pool:[],min:2,max:2,
   render:(it,el)=>{ el.innerHTML=imgOrNull(it.key)||(it.svg?it.svg:`<span class="emo opp-emo${[...it.e].length>2?' meer':''}">${it.e}</span>`); },
   reward:it=>[it.key]};
 function oppRound(next){
@@ -1708,9 +1828,9 @@ function unlockAudio(){
 }
 document.addEventListener('pointerdown',unlockAudio,{capture:true});
 function choosePlayer(lang){
-  unlockAudio(); ensureAC(); S.lang=lang; saveS();
+  unlockAudio(); ensureAC(); S.lang=lang; saveS(); state.blad=0;
   state.sessionStart=Date.now(); state.speelSec=0; state.sessionStars=0; wakkerMaken(); state.greeted=false; state.sessionPracticed={};
-  voicesReady().then(()=>{ if(!hasVoice(lang) && countDone(lang)<ALL_KEYS.length && !(aiAan()&&[...AI.keys()].some(k=>k.startsWith(lang+':')))) noVoiceWarn(lang); });
+  voicesReady().then(()=>{ if(!hasVoice(lang) && countDone(lang)<ALL_KEYS.length && ![...(aiAan()?AI.keys():[]),...(basisAan()?BASIS.keys():[])].some(k=>k.startsWith(lang+':'))) noVoiceWarn(lang); });
   try{ const de=document.documentElement; if(de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(()=>{}); }catch(e){}
   keepAwake(); goHome();
 }
@@ -1801,6 +1921,7 @@ function showTab(t){ renderSyncWarn(); $$('#p-tabs button').forEach(b=>b.classLi
   if(t==='voice') renderVoice(); if(t==='photos') renderPhotos(); if(t==='toets') renderToets(); if(t==='progress'){ renderKid(); renderArt(); } if(t==='progress') renderProgress(); if(t==='settings') renderSettings(); }
 $('#p-tabs').addEventListener('click',e=>{ const t=e.target.dataset.tab; if(t) showTab(t); });
 function syncAchter(){
+  if(store.get('opsInfo',{kan:false}).kan) return 0;
   const rt=store.get('recTime',{}); const nieuwste=Math.max(0,...Object.values(rt).map(Number).filter(Number.isFinite));
   const info=store.get('voiceSyncInfo',null); const bestand=info?(info.fileAt||0):0;
   if(!nieuwste) return 0;
@@ -1935,18 +2056,18 @@ async function analyzeWav(blob){
 
 let vLang=S.lang, vIdx=0, rec=null;
 /* Stemstudio: 32 zinnen die je direct in de app hoort en die samen lang genoeg zijn als voorbeeld voor de AI-stem */
-const STUDIO=['praise1','praise2','praise3','great',...VERHALEN.flatMap(verhaalKeys)]; let studio=false;
+const STUDIO=['praise1','praise2','praise3','great',...VERHALEN.slice(0,4).flatMap(verhaalKeys)]; let studio=false;
 function renderStudio(){
   const n=STUDIO.filter(k=>clips.has(vLang+':'+k)).length, wie=S.names[vLang]||'', ai=[...AI.keys()].filter(k=>k.startsWith(vLang+':')).length;
   $('#st-stand').textContent=`${wie}, ${vLang==='ru'?'Russisch':'Nederlands'}: ${n} van ${STUDIO.length} zinnen.`+(ai?` AI-stem: ${ai} zinnen aanwezig.`:'');
-  $('#st-bar').style.width=(100*n/STUDIO.length)+'%'; $('#st-start').textContent = studio ? 'Studio sluiten' : n>=STUDIO.length ? 'Opnieuw nalopen' : n ? 'Verder inspreken' : 'Start inspreken'; $('#st-zip').disabled=n<10; $('#st-ai').checked=aiAan();
+  $('#st-bar').style.width=(100*n/STUDIO.length)+'%'; $('#st-start').textContent = studio ? 'Studio sluiten' : n>=STUDIO.length ? 'Opnieuw nalopen' : n ? 'Verder inspreken' : 'Start inspreken'; $('#st-zip').disabled=n<10; $('#st-ai').checked=aiAan(); $('#st-basis').checked=basisAan();
 }
 function vBase(){ if(studio) return STUDIO; return $('#w-all') && $('#w-all').checked ? ALL_KEYS : levelKeys(); }
 function vKeys(){ const b=vBase().filter(k=>!k.startsWith('l_') && !(k.startsWith('lat_')&&vLang!=='nl') && !(k.startsWith('cyr_')&&vLang!=='ru')); return $('#w-missing').checked ? b.filter(k=>!clips.has(vLang+':'+k)) : b; }
 /* Zet de opnamehulp op precies deze zin; de lijst kan gefilterd zijn, dus zoek in dezelfde lijst */
 function kiesZin(k){ if(studio && !STUDIO.includes(k)) studio=false; $('#w-missing').checked=false; let i=vKeys().indexOf(k); if(i<0){ $('#w-all').checked=true; i=vKeys().indexOf(k); } vIdx=Math.max(0,i); hideReview(); renderVoice(); }
 function renderVoice(){
-  renderStudio();
+  renderStudio(); renderOpslag();
   setSel('#v-lang',vLang);
   const basis=vBase(), n=basis.filter(k=>clips.has(vLang+':'+k)).length, mis=basis.length-n;
   $('#v-bar').style.width=(100*n/Math.max(1,basis.length))+'%';
@@ -1968,7 +2089,7 @@ function renderVoice(){
     ks=ks.filter(k=>!(k.startsWith('lat_')&&vLang!=='nl') && !(k.startsWith('cyr_')&&vLang!=='ru'));
     const g=document.createElement('div'); g.className='v-group'; g.innerHTML=`<h4>${name}</h4>`;
     ks.forEach(k=>{ const r=document.createElement('div'); r.className='v-row';
-      r.innerHTML=`<span class="dot${clips.has(vLang+':'+k)?' ok':aiAan()&&AI.has(vLang+':'+k)?' ai':''}"></span><span class="t"></span>`; r.querySelector('.t').textContent=txt(k,vLang);
+      r.innerHTML=`<span class="dot${clips.has(vLang+':'+k)?' ok':aiAan()&&AI.has(vLang+':'+k)?' ai':basisAan()&&BASIS.has(vLang+':'+k)?' basis':''}"></span><span class="t"></span>`; r.querySelector('.t').textContent=txt(k,vLang);
       r.addEventListener('click',()=>{ if(rec) return; kiesZin(k); $('#v-wizard').scrollIntoView({behavior:'smooth'}); });
       g.appendChild(r); });
     list.appendChild(g);
@@ -1976,6 +2097,7 @@ function renderVoice(){
 }
 $('#v-lang').addEventListener('click',e=>{ const v=e.target.dataset.v; if(!v||rec) return; vLang=v; vIdx=0; hideReview(); renderVoice(); });
 $('#st-start').addEventListener('click',()=>{ if(rec) return; studio=!studio; hideReview(); vIdx=0; $('#w-missing').checked=!STUDIO.every(k=>clips.has(vLang+':'+k)); renderVoice(); if(studio) $('#v-wizard').scrollIntoView({behavior:'smooth'}); });
+$('#st-basis').addEventListener('change',e=>{ S.basisStem=e.target.checked; saveS(); renderVoice(); });
 $('#st-ai').addEventListener('change',e=>{ S.aiStem=e.target.checked; saveS(); renderVoice(); });
 $('#st-zip').addEventListener('click',async()=>{
   const files=[], regels=[]; for(const [id,b] of clips){ const [l,k]=id.split(':'); if(l!==vLang||!P[k]) continue; files.push({name:k+((b.type||'').includes('wav')?'.wav':'.webm'),data:new Uint8Array(await b.arrayBuffer())}); regels.push(k+'\t'+txt(k,l)); }
@@ -2586,16 +2708,76 @@ async function syncVoices(){
 }
 /* Eenmalig: bestaande foto's op dit apparaat gelden als actueel, zodat een ouder bestand ze niet overschrijft */
 function fotoTijden(){ if(store.get('phTimeV1',false)) return; [...PHOTOS,...FIGS].forEach(p=>stempel('phTime',p.id)); store.set('phTimeV1',true); }
+/* ---------- Elke opname vanzelf bewaren in Home Assistant ----------
+   opslag.txt is een logboek waar alleen bij wordt geschreven. Een nieuwe opname komt eronder, de oude blijft staan.
+   Regel: PIP1|soort|sleutel|tijd|deel|aantal|inhoud. Elk apparaat leest alleen wat er sinds de vorige keer bij kwam. */
+const OPS_STUK=170000; let opsT=0, opsBezig=false, opsKan=false;
+function opsPlan(ms){ clearTimeout(opsT); opsT=setTimeout(syncOpslag,ms); }
+async function opsLees(){
+  const kop=await fetch('opslag.txt',{method:'HEAD',cache:'no-store'}); if(!kop.ok){ opsKan=false; return 0; } opsKan=true;
+  const maat=+kop.headers.get('content-length')||0; let pos=store.get('opsPos',0), n=0; if(pos>maat){ pos=0; store.set('opsAf',{}); } if(!maat) return 0;
+  const af=store.get('opsAf',{}), delen=new Map(), rt=store.get('recTime',{});
+  while(pos<maat){
+    const eind=Math.min(maat,pos+3000000)-1, r=await fetch('opslag.txt',{cache:'no-store',headers:{Range:`bytes=${pos}-${eind}`}}); if(!r.ok) break;
+    let buf=new Uint8Array(await r.arrayBuffer()); if(r.status===200) buf=buf.subarray(pos);
+    const tot=buf.lastIndexOf(10); if(tot<0) break;
+    const stuk=new TextDecoder().decode(buf.subarray(0,tot)); let plek=pos;
+    for(const regel of stuk.split('\n')){
+      const hier=plek; plek+=regel.length+1; if(!regel.startsWith('PIP1|')) continue; const v=regel.trim().split('|'); if(v.length!==7) continue;
+      const [,soort,id,ts,i,aantal,data]=v, t=+ts, N=+aantal; if(!Number.isFinite(t)||!(N>=1&&N<=200)) continue;
+      if(soort==='inst'){ try{ neemInst(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data),c=>c.charCodeAt(0))))); }catch(e){} continue; }
+      if(!['clip','weg','ai','basis'].includes(soort)||!validClipKey(id)) continue;
+      if(soort==='weg'){ if(t>(af[id]||0)) af[id]=t; if(t>(rt[id]||0)){ rt[id]=t; if(clips.has(id)){ clips.delete(id); await tx('readwrite',st=>st.delete(id)); n++; } } continue; }
+      const m=soort+'|'+id+'|'+t; let d=delen.get(m); if(!d){ d={van:hier,s:[],N}; delen.set(m,d); } d.s[+i]=data; if(d.s.filter(x=>x!==undefined).length<N) continue; delen.delete(m);
+      try{
+        const ruw=Uint8Array.from(atob(d.s.join('')),c=>c.charCodeAt(0)), mp3=!(ruw[0]===82&&ruw[1]===73), blob=new Blob([ruw],{type:mp3?'audio/mpeg':'audio/wav'});
+        if(soort!=='clip'){ const M=soort==='ai'?AI:BASIS; await tx('readwrite',st=>st.put(blob,id),soort); M.set(id,blob); n++; continue; }
+        if(t>(af[id]||0)) af[id]=t; if(t<=(rt[id]||0)) continue; rt[id]=t; await tx('readwrite',st=>st.put(blob,id)); clips.set(id,blob); n++;
+      }catch(e){ console.warn('opslag',e); }
+    }
+    pos+=tot+1;
+  }
+  /* Een opname die nog binnenkomt, wordt de volgende keer vanaf het begin gelezen */
+  const open=[...delen.values()].map(d=>d.van); if(open.length && Date.now()-store.get('opsOpen',0)>600000){ store.set('opsOpen',Date.now()); pos=Math.min(pos,...open); }
+  const nu=store.get('recTime',{}); Object.entries(rt).forEach(([k,t])=>{ if(!(nu[k]>t)) nu[k]=t; }); store.set('recTime',nu); store.set('opsAf',af); store.set('opsPos',pos); return n;
+}
+function opsMis(){ const af=store.get('opsAf',{}), rt=store.get('recTime',{}); return { clip:[...clips.keys()].filter(k=>!(af[k]>=(rt[k]||1))), weg:Object.keys(rt).filter(k=>!clips.has(k)&&af[k]&&af[k]<rt[k]) }; }
+const opsStuur=r=>fetch('/api/webhook/'+LOKAAL.opslag,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({app:'pip-opslag',r})}).then(x=>{ if(!x.ok) throw new Error('webhook '+x.status); });
+async function syncOpslag(){
+  if(opsBezig) return; if(state.game){ opsPlan(60000); return; } opsBezig=true;
+  try{
+    let n=await opsLees(); const mis=opsMis(), rt=store.get('recTime',{});
+    if(opsKan && LOKAAL.opslag && (mis.clip.length||mis.weg.length)){
+      for(const id of mis.weg) await opsStuur(`PIP1|weg|${id}|${rt[id]}|0|1|-`);
+      for(const id of mis.clip){
+        const b=clips.get(id); if(!b||b.size>8000000) continue; const t=rt[id]||(rt[id]=Date.now()-1); store.set('recTime',Object.assign(store.get('recTime',{}),{[id]:t}));
+        const u=new Uint8Array(await b.arrayBuffer()); let bin=''; for(let i=0;i<u.length;i+=32768) bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); const d=btoa(bin), N=Math.ceil(d.length/OPS_STUK);
+        for(let i=0;i<N;i++) await opsStuur(`PIP1|clip|${id}|${t}|${i}|${N}|${d.slice(i*OPS_STUK,(i+1)*OPS_STUK)}`);
+        if(state.game){ opsPlan(60000); break; } renderOpslag();
+      }
+      await new Promise(r=>setTimeout(r,1500)); n+=await opsLees();
+    }
+    store.set('opsInfo',{at:Date.now(),kan:opsKan}); if(n) askPersist();
+  }catch(e){ console.warn('opslag',e); }
+  opsBezig=false; renderOpslag(); renderSyncWarn();
+}
+function renderOpslag(){
+  const b=$('#p-ops'); if(!b) return; const inf=store.get('opsInfo',null), mis=opsMis(), tot=clips.size, over=mis.clip.length; b.className='opslag'+(!inf||!inf.kan?' uit':over?' bezig':' goed');
+  b.textContent = !inf||!inf.kan ? 'Home Assistant is nu niet bereikbaar. Je opnames staan veilig op dit apparaat en gaan vanzelf mee zodra het weer lukt.' : over ? `${tot-over} van ${tot} opnames bewaard in Home Assistant. De rest volgt vanzelf.` : tot ? `Alle ${tot} opnames zijn bewaard in Home Assistant en verschijnen op jullie andere apparaten.` : 'Nog geen opnames. Alles wat je inspreekt, wordt vanzelf bewaard in Home Assistant.';
+}
+function neemInst(j){
+  if(!j||typeof j!=='object') return; const nieuw=Object.assign({},LOKAAL); ['webhook','opslag'].forEach(k=>{ if(/^[\w-]{8,80}$/.test(j[k]||'')) nieuw[k]=j[k]; });
+  ['child','childRu'].forEach(k=>{ if(typeof j[k]==='string') nieuw[k]=j[k].trim().slice(0,20); });
+  Object.assign(LOKAAL,nieuw); store.set('lokaal',nieuw); ['child','childRu'].forEach(k=>{ if(!S[k] && nieuw[k]){ S[k]=nieuw[k]; saveS(); } });
+}
 async function haalLokaal(){
   try{
     const r=await fetch('instellingen.json',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); if(!j||typeof j!=='object') return;
-    const nieuw={}; if(/^[\w-]{8,80}$/.test(j.webhook||'')) nieuw.webhook=j.webhook;
-    ['child','childRu'].forEach(k=>{ if(typeof j[k]==='string') nieuw[k]=j[k].trim().slice(0,20); });
-    Object.keys(LOKAAL).forEach(k=>delete LOKAAL[k]); Object.assign(LOKAAL,nieuw); store.set('lokaal',nieuw);
-    ['child','childRu'].forEach(k=>{ if(!S[k] && nieuw[k]){ S[k]=nieuw[k]; saveS(); } });
+    neemInst(j);
   }catch(e){}
 }
 haalLokaal();
-loadClips().then(loadAi).then(loadPhotos).then(fotoTijden).then(refreshPlayers).then(loadKid).then(syncVoices).then(syncAi);
-window.__pip={dagKeuze,eindeRitueel,opdracht,slaapScherm,taalWeek,AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
+loadClips().then(loadAi).then(loadPhotos).then(fotoTijden).then(refreshPlayers).then(loadKid).then(syncVoices).then(syncAi).then(syncBasis).then(syncOpslag);
+addEventListener('online',()=>opsPlan(4000)); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) opsPlan(8000); });
+window.__pip={dagKeuze,dagBoeken,VERHALEN,verhaal,BASIS,syncBasis,syncOpslag,opsMis,golf,hulp,P,ALL_KEYS,txt,eindeRitueel,opdracht,slaapScherm,taalWeek,AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
 })();
