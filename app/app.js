@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.8.1';
+const VERSION = '2.9.0';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -194,6 +194,21 @@ const NUM = {
   ru:['один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать','двадцать']
 };
 NUM.nl.forEach((w,i)=>{ P['n'+(i+1)] = {nl:w, ru:NUM.ru[i]}; });
+/* Zinnen met haar naam erin. Kans: hoe vaak Pip de zin met naam kiest. Zonder naamopname gebruikt hij de gewone zin. */
+P.v_kies={nl:'Kies maar een boek!',ru:'Выбирай книжку!'}; P.home_wat={nl:'Wat gaan we doen?',ru:'Во что поиграем?'};
+const NAAMZIN={
+  hello:[1,'Hallo {name}!','Привет, {name}!'], home_wat:[1,'Wat gaan we doen, {name}?','Во что поиграем, {name}?'], v_kies:[1,'Kies maar een boek, {name}!','Выбирай книжку, {name}!'],
+  where:[.35,'{name}, waar is','{name}, где'], praise1:[.75,'Goed zo, {name}!','Молодец, {name}!'], praise2:[.75,'Knap hoor, {name}!','Умница, {name}!'], praise3:[.75,'Super, {name}!','Отлично, {name}!'],
+  great:[1,'Wauw {name}, wat goed van jou!','Вау, {name}, как здорово!'], retry:[.7,'Probeer het nog eens, {name}.','Попробуй ещё раз, {name}.'],
+  count:[1,'Tel maar mee, {name}!','{name}, давай считать!'], bubble:[1,'Tik op de bel, {name}!','{name}, лопни пузырёк!'], draw:[1,'Wat ga jij tekenen, {name}?','{name}, что ты нарисуешь?'],
+  memory:[1,'Zoek twee dezelfde, {name}!','{name}, найди две одинаковые!'], fetch:[.7,'Ga het halen, {name}, en breng het hier!','{name}, найди это и принеси сюда!'], sayafter:[.4,'Zeg jij het ook, {name}!','А теперь ты, {name}, повтори!'],
+  whosays:[.5,'Wie zegt dat, {name}?','{name}, кто так говорит?'], howmany:[.5,'Hoeveel zijn het, {name}?','{name}, сколько их?'], h_where:[.6,'Waar is hij, {name}? Zoek maar!','{name}, где он? Ищи!'], h_found:[.6,'Gevonden, {name}!','Нашла, {name}!'],
+  z_thanks:[.7,'Dankjewel, {name}! Nu is hij blij.','Спасибо, {name}! Теперь он рад.'], m_intro:[1,'Nu jij, {name}, in het echt!','А теперь ты, {name}, по-настоящему!'], m_hug:[1,'{name}, geef een dikke knuffel!','{name}, обними крепко-крепко!'],
+  e_moe:[1,'Pip wordt moe, {name}. Nog één verhaaltje.','Пип устал, {name}. Ещё одна сказка.'], e_slaap:[1,'Pip gaat slapen. Dag {name}, tot straks!','Пип ложится спать. Пока, {name}, до встречи!'],
+  v_einde:[1,'Dat was het verhaaltje, {name}. Nog een keer?','Вот и сказочке конец, {name}. Ещё разок?'], v_slaap_6:[1,'Welterusten, Pip. Welterusten, {name}.','Спокойной ночи, Пип. Спокойной ночи, {name}.'],
+  st_new:[1,'Kijk {name}, een nieuwe sticker!','Смотри, {name}, новая наклейка!'], st_do:[.6,'Plak maar, {name}!','Приклеивай, {name}!'], mu_do:[1,'Speel maar mee, {name}!','{name}, сыграй со мной!']
+};
+Object.entries(NAAMZIN).forEach(([k,v])=>{ P[k+'_n']={nl:v[1],ru:v[2],tip:'Met haar naam, zoals je haar echt aanspreekt'}; });
 const LANGS = {nl:{tts:'nl-NL',label:'Nederlands'}, ru:{tts:'ru-RU',label:'Русский'}};
 const PRAISE = ['praise1','praise2','praise3'];
 
@@ -484,7 +499,7 @@ function dagBoeken(){
   store.set('dagboek',{merk,ids:uit.map(v=>v.id)}); return VERHALEN.filter(v=>uit.includes(v));
 }
 function verhalenKast(){
-  const g=state.gid; stage.innerHTML=''; state.prompt=['t_story'];
+  const g=state.gid; stage.innerHTML=''; state.prompt=['v_kies'];
   const k=document.createElement('div'); k.className='kast'; const gelezen=store.get('gelezen',{}), boeken=dagBoeken(); k.dataset.n=boeken.length;
   boeken.forEach(v=>{ const b=document.createElement('button'); b.type='button'; b.className='boekje '+v.kleur; b.innerHTML=`<svg viewBox="0 0 100 100" class="kaft">${v.kaft()}</svg><span></span>${gelezen[v.id]?'<i>★</i>':''}`;
     b.querySelector('span').textContent=txt('vt_'+v.id,S.lang); b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!alive(g)) return; ensureAC(); SFX.swish(); verhaal(v); }); k.appendChild(b); });
@@ -595,7 +610,7 @@ function zoekRonde(next){
   speler.classList.add('zwaait'); state.prompt=['h_where'];
   const dicht=document.createElement('div'); dicht.className='ogen-dicht'; dicht.innerHTML=`<div class="handen">${pipSVG({slaap:1})}</div><div class="tel">1</div>`;
   later(()=>{ stage.appendChild(dicht); const tel=dicht.querySelector('.tel'); [2,3].forEach((n,i)=>later(()=>{ tel.textContent=n; hik(tel,'pop'); SFX.blip(n*3); },750*(i+1))); SFX.blip(2);
-    Promise.all([say(['h_count']),new Promise(r=>setTimeout(r,2350))]).then(()=>{ if(!alive(g)) return; { verstop(doel,doelEl,speler,S.level<=2?'piept':'weg'); dicht.classList.add('open'); later(()=>dicht.remove(),350);
+    Promise.all([say(introBij(['h_count'])),new Promise(r=>setTimeout(r,2350))]).then(()=>{ if(!alive(g)) return; { verstop(doel,doelEl,speler,S.level<=2?'piept':'weg'); dicht.classList.add('open'); later(()=>dicht.remove(),350);
       camera(svg,ZONES[zone],1300).then(()=>{ kan=true; sayPrompt(); if(S.level<=3) later(()=>{ if(!klaar) hik(doelEl,'wiebel',1600); },1700); }); } }); },900);
   svg.addEventListener('pointerdown',e=>{ e.preventDefault(); const s=e.target.closest('.spot.aan'); if(!s||klaar||!kan||!alive(g)) return; ensureAC();
     if(s===doelEl){ klaar=true; verstop(doel,s,speler,'gevonden'); SFX.chime(); burst(s); addStar(s);
@@ -693,6 +708,7 @@ const GROUPS = [
   ['Oude letters',["l_a", "l_b", "l_m", "l_o", "l_p", "l_s", "l_t", "l_i"]],
   ['Dagzinnen voor door het huis',["day_01", "day_02", "day_03", "day_04", "day_05", "day_06", "day_07", "day_08", "day_09", "day_10", "day_11", "day_12", "day_13", "day_14", "day_15"]]
 ];
+GROUPS[0][1].push('home_wat','v_kies'); GROUPS.splice(1,0,['Met haar naam',Object.keys(NAAMZIN).map(k=>k+'_n')]);
 VERHALEN.forEach(v=>GROUPS.push(['Verhaaltje: '+v.nl,verhaalKeys(v)]));
 const ALL_KEYS = GROUPS.flatMap(g=>g[1]);
 const GROUP_LEVEL={'Tegenstellingen (vanaf 3 jaar)':3,'Letters (vanaf 5 jaar)':5,'Oude letters':99};
@@ -807,7 +823,7 @@ async function syncLaag(bestand,soort,M,opslag,merkNaam,opMaat){
     const merk=(opMaat?'':kop.headers.get('etag')||kop.headers.get('last-modified')||'')+'|'+(kop.headers.get('content-length')||''); if(merk!=='|' && merk===store.get(merkNaam,'') && M.size) return;
     const r=await fetch(bestand,{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); if(!j||j.app!=='pip-leerapp'||j.kind!==soort||!j.clips) return;
     const nieuw=[]; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k) && typeof v==='string') try{ nieuw.push([k,dataURLToBlob(v)]); }catch(e){}
-    if(!nieuw.length) return; const hou=[...M].filter(([k])=>k.endsWith(':naam')&&!nieuw.some(n=>n[0]===k));
+    if(!nieuw.length) return; const hou=[...M].filter(([k])=>/(:naam|_n)$/.test(k)&&!nieuw.some(n=>n[0]===k));
     await tx('readwrite',st=>{ st.clear(); [...hou,...nieuw].forEach(([k,b])=>st.put(b,k)); },opslag); M.clear(); [...hou,...nieuw].forEach(([k,b])=>M.set(k,b)); store.set(merkNaam,merk); askPersist();
   }catch(e){ console.warn(soort,e); }
 }
@@ -860,9 +876,14 @@ const SFX = {
 
 let token=0, curAudio=null;
 function stopAudio(){ token++; pipPraat(false); try{ if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }catch(e){} if(curAudio){ try{ curAudio.pause(); }catch(e){} curAudio=null; } }
-async function say(keys,lang){ stopAudio(); const t=token; lang=lang||S.lang; for(const k of keys){ if(t!==token) return; await playKey(k,lang); } if(t===token) pipPraat(false); }
+/* Kiest de zin met haar naam als die er is. Een eigen opname zonder naam gaat voor een computerzin met naam. */
+function metN(k,lang,altijd){
+  const z=NAAMZIN[k]; if(!z || S.naamHoe==='nooit') return k; const id=lang+':'+k+'_n'; if(!clipVan(id) || (clips.has(lang+':'+k) && !clips.has(id) && !(aiAan()&&AI.has(id)))) return k;
+  if(state.eerst){ state.eerst=false; altijd=true; } return altijd || Math.random()<z[0]*(S.naamHoe==='soms'?.4:1) ? k+'_n' : k; }
+async function say(keys,lang,roep){ stopAudio(); const t=token; lang=lang||S.lang; keys=keys.map((k,i)=>metN(k,lang,roep&&i===0)); if(roep && !keys[0].endsWith('_n') && S.naamHoe!=='nooit' && clipVan(lang+':naam')) keys=['naam',...keys];
+  for(const k of keys){ if(t!==token) return; await playKey(k,lang); } if(t===token) pipPraat(false); }
 async function metNaam(b,lang){ const t=token; await playBlob(b); const n=clipVan(lang+':naam'); if(n && t===token) await playBlob(n); }
-function playKey(k,lang){ const id=lang+':'+k, b=clipVan(id); if(b && b===BASIS.get(id) && k!=='naam' && P[k] && P[k].nl.includes('{name}')) return metNaam(b,lang); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
+function playKey(k,lang){ const id=lang+':'+k, b=clipVan(id); if(b && b===BASIS.get(id) && k!=='naam' && !k.endsWith('_n') && P[k] && P[k].nl.includes('{name}')){ if(clipVan(lang+':naam')) return metNaam(b,lang); const v=S.child&&pickVoice(lang); if(v&&v.localService) return speak(txt(k,lang),lang,'naam'); } if(b && clips.has(id) && NAAMZIN[k] && k!=='where' && !P[k].nl.includes('{name}') && clips.has(lang+':naam') && S.naamHoe!=='nooit' && Math.random()<NAAMZIN[k][0]) return metNaam(b,lang); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
 function playBlob(blob){
   return new Promise(res=>{
     const url=URL.createObjectURL(blob), a=new Audio(url); curAudio=a; let done=false;
@@ -984,7 +1005,10 @@ function show(id){
 function later(fn,ms){ const g=state.gid; state.timers.push(setTimeout(()=>{ if(g===state.gid) fn(); },ms)); }
 const alive = g=>g===state.gid;
 function endGame(){ clearTimeout(hulpT); state.gid++; if(state.opname){ state.opname.cancel(); state.opname=null; } if(state.opruimen){ state.opruimen(); state.opruimen=null; } $('#celebrate').hidden=true; state.timers.forEach(clearTimeout); state.timers=[]; stage.innerHTML=''; stage.onpointerdown=null; stopAudio(); state.game=null; }
-function sayPrompt(){ const k = state.intro ? [state.intro,...state.prompt] : state.prompt; state.intro=null; return say(k); }
+/* De naam van het spel vervalt als de eerste vraag hetzelfde zegt; anders hoort ze alles dubbel */
+const kaal=k=>P[k]?P[k].nl.toLowerCase().replace(/[^a-zà-ÿ ]/g,''):''; 
+function introBij(vraag){ const i=state.intro; state.intro=null; return i && !vraag.some(k=>k===i||(kaal(i)&&kaal(k).startsWith(kaal(i)))) ? [i,...vraag] : vraag; }
+function sayPrompt(roep){ return say(introBij(state.prompt),null,roep===true); }
 
 const TILES = [
   {game:'pip',    key:'t_pip',    cls:'green',  icon:pipSVG({blij:1})},
@@ -1061,7 +1085,7 @@ function bladStand(schuif){ const w=$('#blader'), n=+w.dataset.n, i=state.blad||
 function goHome(){
   if(state.ritueel){ slaapScherm(); return; }
   if(state.reloadNaSpel){ location.reload(); return; }
-  endGame(); state.playlist=null;
+  state.terug=!!state.game; state.eerst=false; endGame(); state.playlist=null;
   if(state.tijdOp){ eindeRitueel(); return; }
   /* Blad 1 is de keuze van vandaag, daarna volgen alle andere spellen. Vegen of de grote pijlen. */
   const schuif=$('#tiles'), dag=dagKeuze(), max=S.tegels||6, rest=TILES.filter(t=>t.game!=='pip' && kanSpel(t) && !dag.includes(t)), bladen=[dag]; for(let i=0;i<rest.length;i+=max) bladen.push(rest.slice(i,i+max));
@@ -1081,11 +1105,11 @@ function goHome(){
   let k=$('#pipkies'); if(!k){ k=document.createElement('button'); k.id='pipkies'; k.type='button'; k.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9l24 15-24 15z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><span></span>'; k.addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAC(); SFX.plak(); golf(k,()=>startGame('pip','t_pip')); }); const h=$('#pip-home'), w=document.createElement('div'); w.className='pip-hoek'; h.parentNode.insertBefore(w,h); w.append(h,k); }
   k.lastChild.textContent=txt('t_pip',S.lang); k.setAttribute('aria-label',txt('t_pip',S.lang));
   pipIn('#pip-home'); show('s-home');
-  if(!state.greeted){ state.greeted=true; pipDo('#pip-home','wave'); say(['hello']); }
+  if(!state.greeted){ state.greeted=true; pipDo('#pip-home','wave'); say(['hello','home_wat']); } else if(state.terug){ state.terug=false; say(['home_wat']); }
 }
 function startGame(name,introKey){
   if(state.done) return;
-  endGame(); state.game=name; state.intro=introKey; show('s-game'); if(name!=='pip'){ const k=store.get('gespeeld',{}); k[name]=(k[name]||0)+1; store.set('gespeeld',k); } meetStage(); pipIn('#pip-game');
+  endGame(); state.eerst=true; state.game=name; state.intro=introKey; show('s-game'); if(name!=='pip'){ const k=store.get('gespeeld',{}); k[name]=(k[name]||0)+1; store.set('gespeeld',k); } meetStage(); pipIn('#pip-game');
   $('#pip-game').hidden = ['draw','tap','memory','book','repeat','zorg','hide','story','stick','music'].includes(name);
   GAMES[name]();
 }
@@ -1115,7 +1139,7 @@ function weightedPick(pool,last){
 }
 /* Blijft ze stil, dan herhaalt Pip de vraag. Helpt dat niet, dan licht het goede antwoord zacht op. */
 let hulpT=0, hulpN=0;
-function hulp(doel){ clearTimeout(hulpT); const g=state.gid; hulpT=setTimeout(()=>{ if(!alive(g)||!doel||!doel.isConnected||document.hidden||!$('#parent').hidden) return; hulpN++; if(hulpN>=2) doel.classList.add('hint'); sayPrompt(); pipDo('#pip-game','wave'); if(hulpN<2) hulp(doel); },hulpN?9000:10000); }
+function hulp(doel){ clearTimeout(hulpT); const g=state.gid; hulpT=setTimeout(()=>{ if(!alive(g)||!doel||!doel.isConnected||document.hidden||!$('#parent').hidden) return; hulpN++; if(hulpN>=2) doel.classList.add('hint'); sayPrompt(true); pipDo('#pip-game','wave'); if(hulpN<2) hulp(doel); },hulpN?9000:10000); }
 function choiceRound(cfg,next){
   const g=state.gid, a=adapt(cfg.id,cfg.min);
   stage.innerHTML='';
@@ -1940,7 +1964,7 @@ function renderParent(){
   setSel('#p-lang',S.lang); setSel('#p-level',S.level); setSel('#p-count',S.countMax); setSel('#p-choices',S.maxChoices); setSel('#p-session',S.sessionMin);
   const m=Math.round((USAGE[today()]||0)/60);
   $('#p-today').textContent=`Vandaag gespeeld: ${m} min. Richtlijn voor 2 tot 4 jaar: maximaal 30 minuten scherm per dag. Als de tijd om is, maakt ze de ronde af. Daarna volgt een verhaaltje, een opdracht en gaat Pip ${SLAAPT_MIN} minuten slapen.`;
-  setSel('#p-tiles',S.tegels||6); $('#p-rust').checked=rustig(); $('#p-ru').checked=S.ruEerst!==false;
+  setSel('#p-tiles',S.tegels||6); setSel('#p-naam',S.naamHoe||'vaak'); $('#p-rust').checked=rustig(); $('#p-ru').checked=S.ruEerst!==false;
   const tw=taalWeek(), tt=tw.nl+tw.ru; $('#p-balans').innerHTML=`<i style="width:${tt?100*tw.nl/tt:50}%"></i><i style="width:${tt?100*tw.ru/tt:50}%"></i>`; $('#p-balans-t').textContent=`Laatste 7 dagen: Nederlands ${Math.round(tw.nl/60)} min, Russisch ${Math.round(tw.ru/60)} min.`;
   $('#p-vandaag').textContent='Vandaag op het beginscherm: '+dagKeuze().map(t=>txt(t.key,'nl')).join(', ')+'.';
 }
@@ -1952,6 +1976,7 @@ chipHandler('#p-level',v=>{
   S.countMax=d.countMax; S.maxChoices=d.maxChoices;
   if($('#s-home').classList.contains('active')) goHome();
 });
+chipHandler('#p-naam',v=>{ S.naamHoe=v; });
 chipHandler('#p-tiles',v=>{ S.tegels=+v; });
 $('#p-rust').addEventListener('change',e=>{ S.rust=e.target.checked; saveS(); wereld(); });
 $('#p-ru').addEventListener('change',e=>{ S.ruEerst=e.target.checked; saveS(); refreshPlayers(); });
@@ -2100,15 +2125,18 @@ $('#st-start').addEventListener('click',()=>{ if(rec) return; studio=!studio; hi
 $('#st-basis').addEventListener('change',e=>{ S.basisStem=e.target.checked; saveS(); renderVoice(); });
 $('#st-in').addEventListener('click',()=>$('#st-in-f').click());
 $('#st-in-f').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  try{ const j=JSON.parse(await f.text()); if(!j||j.app!=='pip-leerapp'||j.kind!=='ai'||!j.clips) throw 0; const l=[]; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k)&&typeof v==='string'&&v.length<400000) l.push([k,dataURLToBlob(v)]); if(!l.length) throw 0;
-    await tx('readwrite',st=>l.forEach(([k,b])=>st.put(b,k)),'ai'); l.forEach(([k,b])=>AI.set(k,b)); S.aiStem=true; saveS(); store.set('aiTijd',Date.now()); store.set('aiStuur',l.map(x=>x[0])); renderVoice(); toast(`${l.length} zinnen ingeladen. Ze gaan nu vanzelf naar jullie andere apparaten.`,6000); opsPlan(500);
-  }catch(x){ toast('Dit is geen AI-stembestand van Pip. Kies het bestand ai-stem dat je hebt gekregen.',6000); } });
+  try{ const j=JSON.parse(await f.text()); if(!j||j.app!=='pip-leerapp'||!['ai','basis'].includes(j.kind)||!j.clips) throw 0; const l=[], soort=j.kind, M=soort==='ai'?AI:BASIS; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k)&&typeof v==='string'&&v.length<400000) l.push([k,dataURLToBlob(v)]); if(!l.length) throw 0;
+    await tx('readwrite',st=>l.forEach(([k,b])=>st.put(b,k)),soort); l.forEach(([k,b])=>M.set(k,b)); S[soort==='ai'?'aiStem':'basisStem']=true; saveS(); store.set('aiTijd',Date.now()); store.set('aiStuur',[...store.get('aiStuur',[]),...l.map(x=>soort+'|'+x[0])]); renderVoice(); toast(`${l.length} zinnen ingeladen. Ze gaan nu vanzelf naar jullie andere apparaten.`,6000); opsPlan(500);
+  }catch(x){ toast('Dit is geen AI-stembestand van Pip. Kies het json-bestand dat je hebt gekregen.',6000); } });
 $('#st-ai').addEventListener('change',e=>{ S.aiStem=e.target.checked; saveS(); renderVoice(); });
 $('#st-zip').addEventListener('click',async()=>{
   const files=[], regels=[]; for(const [id,b] of clips){ const [l,k]=id.split(':'); if(l!==vLang||!P[k]) continue; files.push({name:k+((b.type||'').includes('wav')?'.wav':'.webm'),data:new Uint8Array(await b.arrayBuffer())}); regels.push(k+'\t'+txt(k,l)); }
   const alle=ALL_KEYS.filter(k=>!k.startsWith('l_')&&!(k.startsWith('lat_')&&vLang!=='nl')&&!(k.startsWith('cyr_')&&vLang!=='ru')).map(k=>k+'\t'+txt(k,vLang));
   const enc=new TextEncoder(); files.push({name:'opgenomen.tsv',data:enc.encode(regels.join('\n')+'\n')},{name:'alle-zinnen.tsv',data:enc.encode(alle.join('\n')+'\n')});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(makeZip(files)); a.download=`stem-${vLang}.zip`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); });
+  /* Op de telefoon meteen het deelmenu, anders gewoon downloaden */
+  const zip=makeZip(files), bestand=new File([zip],`stem-${vLang}.zip`,{type:'application/zip'});
+  if(navigator.canShare && navigator.canShare({files:[bestand]}) && matchMedia('(pointer:coarse)').matches){ try{ await navigator.share({files:[bestand],title:'Stembestand Pip'}); return; }catch(e){ if(e.name==='AbortError') return; } }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(zip); a.download=`stem-${vLang}.zip`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); });
 $('#w-missing').addEventListener('change',()=>{ vIdx=0; renderVoice(); });
 $('#w-all').addEventListener('change',()=>{ vIdx=0; renderVoice(); });
 $('#w-prev').addEventListener('click',()=>{ if(rec) return; hideReview(); vIdx--; renderVoice(); });
@@ -2763,7 +2791,7 @@ async function syncOpslag(){
       await new Promise(r=>setTimeout(r,1500)); n+=await opsLees();
     }
     /* Een ingeladen AI-stem gaat ook naar de andere apparaten */
-    if(opsKan && LOKAAL.opslag){ let rij=store.get('aiStuur',[]); const t0=store.get('aiTijd',Date.now()); while(rij.length && !state.game){ const id=rij[0], b=AI.get(id); if(b){ const d=btoa(String.fromCharCode(...new Uint8Array(await b.arrayBuffer()))), N=Math.ceil(d.length/OPS_STUK); for(let i=0;i<N;i++) await opsStuur(`PIP1|ai|${id}|${t0}|${i}|${N}|${d.slice(i*OPS_STUK,(i+1)*OPS_STUK)}`); } rij=rij.slice(1); store.set('aiStuur',rij); } if(rij.length) opsPlan(60000); }
+    if(opsKan && LOKAAL.opslag){ let rij=store.get('aiStuur',[]); const t0=store.get('aiTijd',Date.now()); while(rij.length && !state.game){ const [srt,id]=rij[0].split('|'), b=(srt==='ai'?AI:BASIS).get(id); if(b){ const d=btoa(String.fromCharCode(...new Uint8Array(await b.arrayBuffer()))), N=Math.ceil(d.length/OPS_STUK); for(let i=0;i<N;i++) await opsStuur(`PIP1|${srt}|${id}|${t0}|${i}|${N}|${d.slice(i*OPS_STUK,(i+1)*OPS_STUK)}`); } rij=rij.slice(1); store.set('aiStuur',rij); } if(rij.length) opsPlan(60000); }
     store.set('opsInfo',{at:Date.now(),kan:opsKan}); if(n) askPersist();
   }catch(e){ console.warn('opslag',e); }
   opsBezig=false; renderOpslag(); renderSyncWarn();
@@ -2786,5 +2814,5 @@ async function haalLokaal(){
 haalLokaal();
 loadClips().then(loadAi).then(loadPhotos).then(fotoTijden).then(refreshPlayers).then(loadKid).then(syncVoices).then(syncAi).then(syncBasis).then(syncOpslag);
 addEventListener('online',()=>opsPlan(4000)); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) opsPlan(8000); });
-window.__pip={dagKeuze,dagBoeken,VERHALEN,verhaal,BASIS,syncBasis,syncOpslag,opsMis,golf,hulp,P,ALL_KEYS,txt,eindeRitueel,opdracht,slaapScherm,taalWeek,AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
+window.__pip={NAAMZIN,sayPrompt,dagKeuze,dagBoeken,VERHALEN,verhaal,BASIS,syncBasis,syncOpslag,opsMis,golf,hulp,P,ALL_KEYS,txt,eindeRitueel,opdracht,slaapScherm,taalWeek,AI,syncAi,giveRound,verstopRonde,syncVoices,store,delClip,putClip,state,S,clips,KID,PHOTOS:()=>PHOTOS,putPhoto,sendReport,say,goHome,startGame,openParent,finishSession,toWav};
 })();

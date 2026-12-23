@@ -1,6 +1,6 @@
 /* Pip & ik service worker: de app komt altijd als een compleet, kloppend geheel uit de cache.
    Een nieuwe versie wordt pas actief als alle bestanden er zijn en bij elkaar horen. Geen verkeer naar derden. */
-const VERSIE = '2.8.1';
+const VERSIE = '2.9.0';
 const CACHE = 'pip-v' + VERSIE;
 const ASSETS = ['./index.html','./app.js','./styles.css','./manifest.webmanifest',
   './icon-192.png','./icon-512.png','./maskable-512.png','./apple-touch-icon.png'];
