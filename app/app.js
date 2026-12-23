@@ -1,7 +1,7 @@
 /* Pip & ik — leerapp voor peuters. Alles lokaal, geen netwerkverkeer. */
 'use strict';
 (() => {
-const VERSION = '2.9.1';
+const VERSION = '2.9.2';
 /* Passen index.html en app.js niet bij elkaar, haal dan alles vers op en laad opnieuw.
    De offline kopie gaat pas weg als de server echt antwoordt. Opnames en foto's (IndexedDB) blijven staan. */
 if(document.documentElement.dataset.v !== VERSION){
@@ -829,7 +829,9 @@ async function syncLaag(bestand,soort,M,opslag,merkNaam,opMaat){
 }
 const syncAi=()=>syncLaag('ai-stem.json','ai',AI,'ai','aiMerk'), syncBasis=()=>syncLaag('stem-basis.json','basis',BASIS,'basis','basisMerk',true);
 /* Volgorde: eigen opname, AI-stem van een ouder, ingebouwde stem, en pas daarna de stem van het apparaat */
-const clipVan=id=>clips.get(id)||(aiAan()?AI.get(id):null)||(basisAan()?BASIS.get(id):null);
+/* Staat de stem van papa of mama uit, dan gaat de ingebouwde stem voor. In de Ouderhoek hoor je altijd je eigen opname. */
+const ouderAan=lang=>!(S.stemUit&&S.stemUit[lang])||!$('#parent').hidden;
+const clipVan=id=>{ const eigen=clips.get(id)||(aiAan()?AI.get(id):null); return ouderAan(id.slice(0,2)) ? eigen||(basisAan()?BASIS.get(id):null) : BASIS.get(id)||eigen; };
 async function loadClips(){ try{ await tx('readonly',st=>{ const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ clips.set(c.key,c.value); c.continue(); } }; }); }catch(e){ console.warn('opslag',e); } }
 function stempel(naam,id){ const t=store.get(naam,{}); t[id]=Date.now(); store.set(naam,t); if(naam==='recTime') opsPlan(3000); }
 async function putClip(id,blob,local){ await tx('readwrite',st=>st.put(blob,id)); clips.set(id,blob); if(local) stempel('recTime',id); }
@@ -878,12 +880,12 @@ let token=0, curAudio=null;
 function stopAudio(){ token++; pipPraat(false); try{ if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }catch(e){} if(curAudio){ try{ curAudio.pause(); }catch(e){} curAudio=null; } }
 /* Kiest de zin met haar naam als die er is. Een eigen opname zonder naam gaat voor een computerzin met naam. */
 function metN(k,lang,altijd){
-  const z=NAAMZIN[k]; if(!z || S.naamHoe==='nooit') return k; const id=lang+':'+k+'_n'; if(!clipVan(id) || (clips.has(lang+':'+k) && !clips.has(id) && !(aiAan()&&AI.has(id)))) return k;
+  const z=NAAMZIN[k]; if(!z || S.naamHoe==='nooit') return k; const id=lang+':'+k+'_n'; if(!clipVan(id) || (ouderAan(lang) && clips.has(lang+':'+k) && !clips.has(id) && !(aiAan()&&AI.has(id)))) return k;
   if(state.eerst){ state.eerst=false; altijd=true; } return altijd || Math.random()<z[0]*(S.naamHoe==='soms'?.4:1) ? k+'_n' : k; }
 async function say(keys,lang,roep){ stopAudio(); const t=token; lang=lang||S.lang; keys=keys.map((k,i)=>metN(k,lang,roep&&i===0)); if(roep && !keys[0].endsWith('_n') && S.naamHoe!=='nooit' && clipVan(lang+':naam')) keys=['naam',...keys];
   for(const k of keys){ if(t!==token) return; await playKey(k,lang); } if(t===token) pipPraat(false); }
 async function metNaam(b,lang){ const t=token; await playBlob(b); const n=clipVan(lang+':naam'); if(n && t===token) await playBlob(n); }
-function playKey(k,lang){ const id=lang+':'+k, b=clipVan(id); if(b && b===BASIS.get(id) && k!=='naam' && !k.endsWith('_n') && P[k] && P[k].nl.includes('{name}')){ if(clipVan(lang+':naam')) return metNaam(b,lang); const v=S.child&&pickVoice(lang); if(v&&v.localService) return speak(txt(k,lang),lang,'naam'); } if(b && clips.has(id) && NAAMZIN[k] && k!=='where' && !P[k].nl.includes('{name}') && clips.has(lang+':naam') && S.naamHoe!=='nooit' && Math.random()<NAAMZIN[k][0]) return metNaam(b,lang); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
+function playKey(k,lang){ const id=lang+':'+k, b=clipVan(id); if(b && b===BASIS.get(id) && k!=='naam' && !k.endsWith('_n') && P[k] && P[k].nl.includes('{name}')){ if(clipVan(lang+':naam')) return metNaam(b,lang); const v=S.child&&pickVoice(lang); if(v&&v.localService) return speak(txt(k,lang),lang,'naam'); } if(b && b===clips.get(id) && NAAMZIN[k] && k!=='where' && !P[k].nl.includes('{name}') && clips.has(lang+':naam') && S.naamHoe!=='nooit' && Math.random()<NAAMZIN[k][0]) return metNaam(b,lang); return b ? playBlob(b) : speak(txt(k,lang),lang,isPhotoKey(k)?'foto':(P[k]&&P[k].nl.includes('{name}'))?'naam':''); }
 function playBlob(blob){
   return new Promise(res=>{
     const url=URL.createObjectURL(blob), a=new Audio(url); curAudio=a; let done=false;
@@ -2099,7 +2101,7 @@ const STUDIO=['praise1','praise2','praise3','great',...VERHALEN.slice(0,4).flatM
 function renderStudio(){
   const n=STUDIO.filter(k=>clips.has(vLang+':'+k)).length, wie=S.names[vLang]||'', ai=[...AI.keys()].filter(k=>k.startsWith(vLang+':')).length;
   $('#st-stand').textContent=`${wie}, ${vLang==='ru'?'Russisch':'Nederlands'}: ${n} van ${STUDIO.length} zinnen.`+(ai?` AI-stem: ${ai} zinnen aanwezig.`:'');
-  $('#st-bar').style.width=(100*n/STUDIO.length)+'%'; $('#st-start').textContent = studio ? 'Studio sluiten' : n>=STUDIO.length ? 'Opnieuw nalopen' : n ? 'Verder inspreken' : 'Start inspreken'; $('#st-zip').disabled=n<10; $('#st-ai').checked=aiAan(); $('#st-basis').checked=basisAan();
+  $('#st-bar').style.width=(100*n/STUDIO.length)+'%'; $('#st-start').textContent = studio ? 'Studio sluiten' : n>=STUDIO.length ? 'Opnieuw nalopen' : n ? 'Verder inspreken' : 'Start inspreken'; $('#st-zip').disabled=n<10; $('#st-ai').checked=aiAan(); $('#st-ouder').checked=!(S.stemUit&&S.stemUit[vLang]); $('#st-ouder-t').textContent=`Stem van ${wie||'ouder'} gebruiken`; $('#st-basis').checked=basisAan();
 }
 function vBase(){ if(studio) return STUDIO; return $('#w-all') && $('#w-all').checked ? ALL_KEYS : levelKeys(); }
 function vKeys(){ const b=vBase().filter(k=>!k.startsWith('l_') && !(k.startsWith('lat_')&&vLang!=='nl') && !(k.startsWith('cyr_')&&vLang!=='ru')); return $('#w-missing').checked ? b.filter(k=>!clips.has(vLang+':'+k)) : b; }
@@ -2137,6 +2139,7 @@ function renderVoice(){
 $('#v-lang').addEventListener('click',e=>{ const v=e.target.dataset.v; if(!v||rec) return; vLang=v; vIdx=0; hideReview(); renderVoice(); });
 $('#st-start').addEventListener('click',()=>{ if(rec) return; studio=!studio; hideReview(); vIdx=0; $('#w-missing').checked=!STUDIO.every(k=>clips.has(vLang+':'+k)); renderVoice(); if(studio) $('#v-wizard').scrollIntoView({behavior:'smooth'}); });
 $('#st-basis').addEventListener('change',e=>{ S.basisStem=e.target.checked; saveS(); renderVoice(); });
+$('#st-ouder').addEventListener('change',e=>{ S.stemUit=Object.assign({},S.stemUit,{[vLang]:!e.target.checked}); saveS(); renderVoice(); toast(e.target.checked?`Pip praat weer met de stem van ${S.names[vLang]}.`:`De stem van ${S.names[vLang]} staat uit op dit apparaat. Pip gebruikt nu de ingebouwde stem. Alle opnames blijven bewaard.`,5000); });
 $('#st-in').addEventListener('click',()=>$('#st-in-f').click());
 $('#st-in-f').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   try{ const j=JSON.parse(await f.text()); if(!j||j.app!=='pip-leerapp'||!['ai','basis'].includes(j.kind)||!j.clips) throw 0; const l=[], soort=j.kind, M=soort==='ai'?AI:BASIS; for(const [k,v] of Object.entries(j.clips)) if(validClipKey(k)&&typeof v==='string'&&v.length<400000) l.push([k,dataURLToBlob(v)]); if(!l.length) throw 0;
